@@ -1,6 +1,6 @@
 package io.github.motzarello.lumino.led
 
-/** Zone illuminate. */
+/** Lit zones. */
 enum class LedZone(val code: String) {
     LOGO("01"),
     TRAIL("02"),
@@ -8,20 +8,20 @@ enum class LedZone(val code: String) {
 }
 
 /**
- * Solo effetti e colori accesi davvero sul tablet, oppure offerti da Light Strip.
- * Un codice senza file di effetto nel firmware lascia i LED spenti.
+ * Only effects and colors that lit up on the tablet, or that Light Strip offers.
+ * A code with no effect file in the firmware leaves the LEDs off.
  */
 enum class LedEffect(val code: String) {
     STEADY("002"),
 }
 
 enum class LedColor(val code: String) {
-    // Assenti da Light Strip, provati sul dispositivo.
+    // Missing from Light Strip, tested on the device.
     RED("001"),
     PINK("002"),
     ORANGE("003"),
 
-    // Offerti da Light Strip. Nel firmware 004 si chiama YELLOW, ma qui è un azzurro.
+    // Offered by Light Strip. The firmware calls 004 YELLOW, but here it is azure.
     AZURE("004"),
     GREEN("005"),
     CYAN("006"),
@@ -30,16 +30,16 @@ enum class LedColor(val code: String) {
 }
 
 /**
- * Configurazione dei LED nel formato del sistema: zona + effetto + colore, per esempio "01_02002001".
+ * LED configuration in the system format: zone + effect + color, for example "01_02002001".
  *
- * Il servizio di sistema converte la stringa in un numero senza gestire gli errori: un testo malformato
- * può mandare in crash system_server. Per questo il codice nasce solo da enum, mai da testo libero.
+ * The system service converts the string to a number without handling errors: malformed text
+ * can crash system_server. That is why codes are built only from enums, never from free text.
  */
 data class LedCode(val zone: LedZone, val effect: LedEffect, val color: LedColor) {
     fun toConfig(): String = zone.code + effect.code + color.code
 }
 
-/** Stato richiesto da un profilo. */
+/** State requested by a profile. */
 sealed interface LedState {
     data object Off : LedState
     data class On(val code: LedCode) : LedState

@@ -1,64 +1,64 @@
 # Lumino
 
-App Android per cambiare i LED del tablet REDMAGIC Astra 2 con profili legati a ciò che si sta facendo. Permette anche di usare rosso, rosa e arancione, colori presenti nel firmware ma assenti dalla voce Light Strip delle Impostazioni.
+An Android app that changes the LEDs of the REDMAGIC Astra 2 tablet, with profiles tied to what you are doing. It also unlocks red, pink and orange: the firmware includes them, but Light Strip in Settings does not offer them.
 
-**Stato:** prototipo (0.1.0), non ancora provato sul tablet.
+**Status:** prototype (0.1.0), not yet tested on the tablet.
 
-- [Piano di sviluppo](docs/PLAN.md)
-- [Come funzionano i LED del tablet](docs/LIGHT-STRIP.md)
+- [Development plan](docs/PLAN.md)
+- [How the tablet's LEDs work](docs/LIGHT-STRIP.md)
 
-## Cosa fa la versione 0.1.0
+## What version 0.1.0 does
 
-- Applica tre profili manuali: rosso, blu e spento.
-- Salva il colore originale prima della prima modifica e lo ripristina su richiesta.
-- Non scrive nulla se il modello o il formato della configurazione non sono quelli previsti.
+- Applies three manual profiles: red, blue and off.
+- Saves the original color before the first change and restores it on request.
+- Writes nothing if the device model or the configuration format is not the expected one.
 
-Non richiede root né lo sblocco del bootloader.
+It needs neither root nor an unlocked bootloader.
 
-## Requisiti
+## Requirements
 
-- REDMAGIC Astra 2 (dispositivo `PQ85P01`) con Android 16.
-- [Shizuku](https://shizuku.rikka.app/) oppure un computer con ADB, solo per concedere il permesso iniziale.
+- REDMAGIC Astra 2 (device `PQ85P01`) running Android 16.
+- [Shizuku](https://shizuku.rikka.app/) or a computer with ADB, only to grant the initial permission.
 
-## Compilazione
+## Build
 
-**Con Android Studio:** apri la cartella e avvia la configurazione `app`.
+**Android Studio:** open the folder and run the `app` configuration.
 
-**Da terminale:**
+**Command line:**
 
 ```
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-L'APK si trova in `app/build/outputs/apk/debug/`.
+The APK is saved in `app/build/outputs/apk/debug/`.
 
-**Con GitHub Actions:** ogni push su `main` esegue i test e produce l'APK, scaricabile dalla pagina dell'esecuzione alla voce `lumino-debug`.
+**GitHub Actions:** every push to `main` runs the tests and builds the APK. Download it from the run page, under `lumino-debug`.
 
-Ogni esecuzione di GitHub Actions firma l'APK con una chiave di debug diversa, quindi Android non accetta di installarlo sopra il precedente. Prima di disinstallare, ripristina il colore originale: la copia salvata viene eliminata insieme all'app. Per le prove ripetute conviene Android Studio, che usa sempre la stessa chiave.
+Each GitHub Actions run signs the APK with a different debug key, so Android refuses to install it over the previous one. Restore the original color before uninstalling, because the saved copy is deleted with the app. For repeated testing, use Android Studio, which always signs with the same key.
 
-## Primo avvio
+## First launch
 
-1. Installa e avvia Shizuku.
-2. Apri Lumino e tocca **Autorizza con Shizuku**.
-3. In alternativa, esegui da un computer:
+1. Install and start Shizuku.
+2. Open Lumino and tap **Allow with Shizuku**.
+3. Alternatively, run this from a computer:
 
    ```
    adb shell pm grant io.github.motzarello.lumino android.permission.WRITE_SECURE_SETTINGS
    ```
 
-Il permesso resta valido dopo il riavvio. Shizuku può poi essere arrestato.
+The permission survives a reboot. You can stop Shizuku afterwards.
 
-## Prova del prototipo
+## Testing the prototype
 
-Scollega il cavo di ricarica e disattiva il raffreddamento prima di iniziare: i loro scenari hanno la precedenza sul profilo. L'elenco completo delle prove è nel [piano](docs/PLAN.md#prove-della-fase-1).
+Unplug the charger and turn off cooling before you start: their scenes take precedence over the profile. The [plan](docs/PLAN.md#phase-1-tests) has the full test list.
 
-## Struttura
+## Structure
 
-| Percorso | Contenuto |
+| Path | Contents |
 |---|---|
-| `led/` | Codici colore, modifica della configurazione, salvataggio e ripristino. Non dipende da Android, a parte `org.json`, ed è coperto dai test. |
-| `data/` | Accesso a `Settings.Global`, copia di sicurezza, controllo del modello. |
-| `shizuku/` | Concessione del permesso tramite Shizuku. |
-| `ui/` | Schermata in Jetpack Compose. |
+| `led/` | Color codes, configuration changes, backup and restore. Independent of Android except for `org.json`, and covered by tests. |
+| `data/` | Access to `Settings.Global`, backup storage, device check. |
+| `shizuku/` | Permission grant through Shizuku. |
+| `ui/` | Jetpack Compose screen. |
 
-Progetto non ufficiale, non affiliato a REDMAGIC, nubia o ZTE.
+This is an unofficial project, not affiliated with REDMAGIC, nubia or ZTE.

@@ -3,7 +3,7 @@ package io.github.motzarello.lumino.shizuku
 import android.Manifest
 import kotlin.system.exitProcess
 
-/** Eseguito da Shizuku in un processo separato, con l'identità dell'utente shell. */
+/** Run by Shizuku in a separate process, as the shell user. */
 class GrantService : IGrantService.Stub() {
     override fun destroy() {
         exitProcess(0)

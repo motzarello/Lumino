@@ -1,97 +1,97 @@
-# Come funzionano i LED del tablet
+# How the tablet's LEDs work
 
-Appunti sul REDMAGIC Astra 2 (modello `NP06J`, dispositivo `PQ85P01`), firmware `REDMAGICOS11.5.15MR_NP06J_EU`, Android 16. Un aggiornamento di sistema può cambiarli.
+Notes on the REDMAGIC Astra 2 (model `NP06J`, device `PQ85P01`), firmware `REDMAGICOS11.5.15MR_NP06J_EU`, Android 16. A system update may change any of this.
 
-Ogni informazione indica la sua origine:
+Each finding states where it comes from:
 
-- **Provato:** osservato sul tablet.
-- **Letto:** ricavato dal codice di sistema, non ancora verificato con una prova.
+- **Tested:** observed on the tablet.
+- **Read:** taken from the system code, not yet confirmed by a test.
 
-## Percorso di un colore
+## Path of a color
 
-1. La voce Light Strip delle Impostazioni (pacchetto `cn.nubia.colorfullight`) salva la configurazione in `Settings.Global`. *Letto*
-2. Il servizio di sistema `ColorfulLightService` osserva quelle chiavi e sceglie lo scenario da mostrare. *Letto*
-3. Il driver `aw22xxx` riceve un codice e carica dal firmware un file di effetto già pronto, per esempio `aw_cfg2_1.bin`. *Provato*
+1. Light Strip in Settings (package `cn.nubia.colorfullight`) saves the configuration in `Settings.Global`. *Read*
+2. The system service `ColorfulLightService` watches those keys and picks the scene to show. *Read*
+3. The `aw22xxx` driver receives a code and loads a ready-made effect file from the firmware, such as `aw_cfg2_1.bin`. *Tested*
 
-Lungo questo percorso passa solo un codice, mai un valore RGB. Se il file corrispondente manca, i LED restano spenti. *Provato*
+Only a code travels along this path, never an RGB value. If the matching file is missing, the LEDs stay off. *Tested*
 
-## Colori liberi
+## Custom colors
 
-Il limite riguarda il percorso accessibile senza root, non necessariamente il driver o il chip.
+The limit applies to the path available without root, not necessarily to the driver or the chip.
 
-**Senza root**
+**Without root**
 
-- L'utente `shell`, quello usato da ADB e Shizuku, non può leggere `/sys/class/leds`: SELinux lo impedisce. *Provato*
-- Il servizio luci di Android rifiuta le richieste esterne sulle luci di sistema. Per questi LED, inoltre, il campo "colore" contiene il codice dell'effetto e non un valore RGB. *Letto*
-- L'accesso diretto al componente `android.hardware.light` da `shell` non è stato provato.
+- The `shell` user, which ADB and Shizuku run as, cannot read `/sys/class/leds`: SELinux blocks it. *Tested*
+- Android's lights service rejects outside requests for system lights. For these LEDs, the "color" field also carries the effect code instead of an RGB value. *Read*
+- Direct access to the `android.hardware.light` component from `shell` has not been tested.
 
-**Con il root**
+**With root**
 
-- Nei driver `aw22xxx` pubblicati per altri RedMagic, il file `reg` scrive direttamente nei registri del chip e `rgb` accetta un valore di colore. Un controllo libero è quindi plausibile anche qui.
-- Il driver dell'Astra 2 è diverso: nel suo `rgb` arrivano zona, effetto e colore (*Provato*). Non è noto se `reg` esista, perché il sorgente non è stato esaminato.
+- In the `aw22xxx` drivers published for other REDMAGIC models, the `reg` file writes directly to the chip registers and `rgb` accepts a color value. Free color control is therefore plausible here too.
+- The Astra 2 driver is different: its `rgb` receives zone, effect and color (*Tested*). Whether `reg` exists is unknown, because the source has not been examined.
 
-## Formato del codice
+## Code format
 
-`01_02002001` = zone `01` e `02`, effetto `002`, colore `001`.
+`01_02002001` = zones `01` and `02`, effect `002`, color `001`.
 
-| Parte | Valori |
+| Part | Values |
 |---|---|
-| Zona | `01` logo, `02` scia del raffreddamento, `01_02` entrambe |
-| Effetto | `002` fisso, `003` respiro, `004` lampeggio, `006` flusso, `007` onda, `008` eco, `009` salto, `00a` strobo, `00c` mecha |
-| Colore | tabella seguente |
+| Zone | `01` logo, `02` cooling trail, `01_02` both |
+| Effect | `002` steady, `003` breathe, `004` flash, `006` flow, `007` wave, `008` echo, `009` jump, `00a` strobe, `00c` mecha |
+| Color | see the table below |
 
-Una configurazione applica lo stesso effetto e lo stesso colore a tutte le zone che elenca.
+A configuration applies the same effect and the same color to every zone it lists.
 
-| Colore | In Light Strip | Risultato con luce fissa |
+| Color | In Light Strip | Result with steady light |
 |---|---|---|
-| `001` rosso | no | Acceso, è il migliore tra quelli nascosti |
-| `002` rosa | no | Acceso, poco luminoso e con aloni |
-| `003` arancione | no | Acceso, tende al salmone |
-| `004` azzurro | sì | Non provato singolarmente |
-| `005` verde | sì | Acceso |
-| `006` ciano | sì | Acceso |
-| `007` blu | sì | Acceso |
-| `008` viola | sì | Acceso |
-| `009`, `00b` | no | Spento: manca il file di effetto |
-| `101` multicolore | no | Acceso, a zone |
-| `102`-`108` multicolore | no | Non provati |
-| `201` casuale | sì | Alterna i colori da `004` a `008` |
+| `001` red | no | On, the best of the hidden colors |
+| `002` pink | no | On, dim and with halos |
+| `003` orange | no | On, close to salmon |
+| `004` azure | yes | Not tested on its own |
+| `005` green | yes | On |
+| `006` cyan | yes | On |
+| `007` blue | yes | On |
+| `008` purple | yes | On |
+| `009`, `00b` | no | Off: the effect file is missing |
+| `101` multicolor | no | On, split into areas |
+| `102`-`108` multicolor | no | Not tested |
+| `201` random | yes | Cycles through colors `004` to `008` |
 
-I colori nascosti sono stati provati solo con l'effetto fisso. Per gli altri effetti va verificato che il file esista.
+The hidden colors have been tested only with the steady effect. For other effects, check that the file exists.
 
-La scia ha una base blu anche da spenta. È la spiegazione più probabile della resa peggiore di rosso, rosa e arancione, ma non è confermata.
+The trail has a blue base even when off. This is the most likely reason why red, pink and orange look worse, but it is not confirmed.
 
-**Attenzione:** il servizio converte il codice in un numero senza gestire gli errori. Un codice malformato può mandare in crash `system_server` e, se è salvato nelle impostazioni, il problema può ripetersi a ogni avvio. *Letto*
+**Warning:** the service converts the code to a number without handling errors. A malformed code can crash `system_server` and, if it is saved in the settings, the crash may repeat at every boot. *Read*
 
-## Chiavi di `Settings.Global`
+## `Settings.Global` keys
 
-| Chiave | Contenuto |
+| Key | Contents |
 |---|---|
-| `lighting_scene_config_json` | Configurazione di tutti gli scenari, versione 6 |
-| `led_light_dazzling_enable` | Interruttore della Modalità di illuminazione (`COLOR`) |
-| `switch_main_lamp_enable` | Interruttore generale delle luci |
-| `lighting_config_game` | Codice dello scenario di gioco |
-| `nubia_db_game_keys` | Interruttore dello scenario di gioco |
+| `lighting_scene_config_json` | Configuration of all scenes, version 6 |
+| `led_light_dazzling_enable` | Switch for Lighting mode (`COLOR`) |
+| `switch_main_lamp_enable` | Main switch for all lights |
+| `lighting_config_game` | Code of the game scene |
+| `nubia_db_game_keys` | Switch for the game scene |
 
-All'avvio il servizio prende da `lighting_config_game` il codice dello scenario di gioco, ignorando quello nel JSON. Per cambiarlo in modo stabile vanno aggiornati entrambi. *Letto*
+At boot, the service takes the game scene code from `lighting_config_game` and ignores the one in the JSON. To change it permanently, update both. *Read*
 
-## Priorità degli scenari
+## Scene priority
 
-Se più scenari sono attivi, il servizio mostra quello con la priorità più alta. *Letto*
+When several scenes are active, the service shows the one with the highest priority. *Read*
 
-| Priorità | Scenario |
+| Priority | Scene |
 |---|---|
-| 9 | `TALKING`, chiamate via Internet |
-| 8 | `CALLS`, telefonate |
-| 7 | `ALARM`, sveglia |
-| 6 | `GAME_HIGH`, momenti salienti del gioco |
-| 5 | `GAME`, gioco |
-| 4 | `SOUND`, riproduzione audio e video |
-| 3 | `MISS`, notifiche |
-| 2 | `CHARGE`, ricarica |
-| 1 | `COOL`, raffreddamento |
-| 0 | `COLOR`, Modalità di illuminazione |
+| 9 | `TALKING`, internet calls |
+| 8 | `CALLS`, phone calls |
+| 7 | `ALARM`, alarm clock |
+| 6 | `GAME_HIGH`, game highlights |
+| 5 | `GAME`, gaming |
+| 4 | `SOUND`, audio and video playback |
+| 3 | `MISS`, notifications |
+| 2 | `CHARGE`, charging |
+| 1 | `COOL`, cooling |
+| 0 | `COLOR`, Lighting mode |
 
-- Durante un gioco contano solo gli scenari con priorità 5 o superiore.
-- In ricarica il sistema conserva il colore ma impone l'effetto: respiro durante la carica, fisso al 100%.
-- Se è attivo il risparmio delle luci, sotto il 20% di batteria i LED si spengono.
+- During a game, only scenes with priority 5 or higher count.
+- While charging, the system keeps the color but forces the effect: breathe while charging, steady at 100%.
+- If the light-saving option is on, the LEDs turn off below 20% battery.

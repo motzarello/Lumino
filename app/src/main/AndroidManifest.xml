@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Non viene concesso all'installazione: lo assegna Shizuku oppure "adb shell pm grant". -->
+    <!-- Not granted at install time: Shizuku or "adb shell pm grant" grants it. -->
     <uses-permission
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
@@ -23,7 +23,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Il permesso di sistema impedisce alle app normali di accedere al provider. -->
+        <!-- This system permission keeps regular apps out of the provider. -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"

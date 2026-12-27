@@ -2,7 +2,7 @@ package io.github.motzarello.lumino.data
 
 import android.os.Build
 
-/** I codici colore dipendono dal modello: su altri RedMagic lo stesso numero è un colore diverso. */
+/** Color codes depend on the model: on other REDMAGIC devices the same number is a different color. */
 object DeviceSupport {
     private const val DEVICE_PREFIX = "PQ85P01"
 

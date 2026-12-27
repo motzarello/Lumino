@@ -30,7 +30,7 @@ class SceneConfigTest {
         val updated = JSONObject(SceneConfig.withColorScene(SAMPLE_JSON, ColorScene("01_02002001", false)))
         val expected = JSONObject(SAMPLE_JSON)
         expected.getJSONArray("scenes").getJSONObject(1).put("config", "01_02002001").put("enable", false)
-        assertTrue(expected.similar(updated))
+        assertEquals(expected.toPlain(), updated.toPlain())
     }
 
     @Test
@@ -42,7 +42,7 @@ class SceneConfigTest {
 
     @Test
     fun `rejects a malformed code`() {
-        for (config in listOf("", "rosso", "01_0200200", "01_02002zzz", "1_02002001")) {
+        for (config in listOf("", "red", "01_0200200", "01_02002zzz", "1_02002001")) {
             val error = assertThrows(ConfigException::class.java) {
                 SceneConfig.withColorScene(SAMPLE_JSON, ColorScene(config, true))
             }

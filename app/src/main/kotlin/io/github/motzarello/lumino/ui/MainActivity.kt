@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Permesso e configurazione possono cambiare mentre l'app è in secondo piano.
+        // Permission and configuration can change while the app is in the background.
         viewModel.refresh()
     }
 }

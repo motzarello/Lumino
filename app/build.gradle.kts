@@ -12,7 +12,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.motzarello.lumino"
-        // Unico dispositivo supportato: RedMagic Astra 2, che nasce con Android 16.
+        // Only supported device: REDMAGIC Astra 2, which ships with Android 16.
         minSdk = 36
         targetSdk = 36
         versionCode = 1
@@ -50,6 +50,6 @@ dependencies {
     implementation(libs.shizuku.provider)
 
     testImplementation(libs.junit)
-    // Nei test locali le classi org.json di Android sono vuote: serve l'implementazione reale.
+    // Android's org.json classes are stubs in local tests, so the real implementation is needed.
     testImplementation(libs.json)
 }

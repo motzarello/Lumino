@@ -1,118 +1,118 @@
-# Piano di sviluppo
+# Development plan
 
-## Obiettivo
+## Goal
 
-Cambiare colore ed effetto dei LED in base all'attività in corso, senza computer e senza root, usando anche i colori che Light Strip non mostra.
+Change the color and effect of the LEDs to match the current activity, without a computer and without root, including the colors that Light Strip does not offer.
 
-**Fuori dal progetto**
+**Out of scope**
 
-- Colori RGB liberi: senza root, l'unica via trovata accetta solo codici abbinati a effetti già presenti nel firmware. Con il root potrebbero essere possibili, vedi [Colori liberi](LIGHT-STRIP.md#colori-liberi).
-- Colori diversi per logo e scia nello stesso momento: il servizio di sistema applica un solo colore a tutte le zone di una configurazione.
-- Altri modelli REDMAGIC: gli stessi codici corrispondono a colori diversi.
+- Custom RGB colors: without root, the only path found accepts codes tied to effects already in the firmware. They may be possible with root, see [Custom colors](LIGHT-STRIP.md#custom-colors).
+- Different colors for logo and trail at the same time: the system service applies one color to every zone in a configuration.
+- Other REDMAGIC models: the same codes stand for different colors.
 
-## Decisioni tecniche
+## Technical decisions
 
-| Decisione | Motivo |
+| Decision | Reason |
 |---|---|
-| Scrivere in `Settings.Global` invece di chiamare il servizio dei LED | L'impostazione resta dopo il riavvio e non richiede Shizuku attivo. L'anteprima del servizio, invece, è temporanea. |
-| Usare Shizuku solo per concedere `WRITE_SECURE_SETTINGS` | Shizuku avviato via ADB va riavviato a ogni accensione del tablet. Il permesso concesso, invece, resta. |
-| Generare i codici solo da valori noti, mai da testo libero | Un codice malformato può mandare in crash il sistema. |
-| Bloccare la scrittura se modello o versione della configurazione non corrispondono | Un aggiornamento di sistema può cambiare il formato. |
-| Nome Lumino, `applicationId` `io.github.motzarello.lumino` | Dopo la prima distribuzione l'`applicationId` non va più cambiato: Android tratterebbe l'app come un'altra. |
-| Kotlin, Jetpack Compose, Material 3 | Stesso stack della web radio. |
+| Write to `Settings.Global` instead of calling the LED service | The setting survives a reboot and does not need Shizuku running. The service preview is temporary. |
+| Use Shizuku only to grant `WRITE_SECURE_SETTINGS` | Shizuku started over ADB must be restarted after every reboot. The granted permission persists. |
+| Build codes only from known values, never from free text | A malformed code can crash the system. |
+| Refuse to write if the device or configuration version does not match | A system update may change the format. |
+| Name Lumino, `applicationId` `io.github.motzarello.lumino` | The `applicationId` must not change after the first release: Android would treat it as a different app. |
+| Kotlin, Jetpack Compose, Material 3 | Native Android stack, suited to a single-screen app. |
 
-## Vincolo principale: le priorità
+## Main constraint: scene priority
 
-I profili si appoggiano allo scenario `COLOR`, l'unico sempre attivo a schermo acceso. È però quello con la **priorità più bassa**: ricarica, raffreddamento, audio, notifiche e giochi lo coprono.
+Profiles rely on the `COLOR` scene, the only one that is always active while the screen is on. It also has the **lowest priority**: charging, cooling, audio, notifications and games all override it.
 
-Un profilo per l'emulazione, per esempio, non si vedrebbe se il sistema riconosce l'emulatore come gioco. La soluzione prevista è che ogni profilo scriva il proprio codice anche negli scenari scelti dall'utente (fase 2).
+An emulation profile, for example, would not show if the system recognizes the emulator as a game. The planned solution is for each profile to also write its code to the scenes the user selects (phase 2).
 
-## Fasi
+## Phases
 
-### Fase 1: prototipo
+### Phase 1: prototype
 
-Inclusa in questo repository. Verifica che scrivere l'impostazione basti a cambiare i LED.
+Included in this repository. It checks that writing the setting is enough to change the LEDs.
 
-- [x] Modifica della configurazione, copia di sicurezza e ripristino, con test
-- [x] Concessione del permesso con Shizuku o ADB
-- [x] Tre profili manuali
-- [ ] Prima compilazione riuscita
-- [ ] Prove sul tablet
+- [x] Configuration changes, backup and restore, with tests
+- [x] Permission grant through Shizuku or ADB
+- [x] Three manual profiles
+- [ ] First successful build
+- [ ] Tests on the tablet
 
-**Si passa alla fase 2 se** tutte le prove obbligatorie qui sotto riescono.
+**Move to phase 2 when** all the required tests below pass.
 
-#### Prove della fase 1
+#### Phase 1 tests
 
-Prima di iniziare: cavo scollegato, raffreddamento disattivato, nessun gioco o audio in corso, batteria sopra il 20%.
+Before starting: cable unplugged, cooling off, no game or audio running, battery above 20%.
 
-| # | Prova | Risultato atteso | Obbligatoria |
+| # | Test | Expected result | Required |
 |---|---|---|---|
-| 1 | Aprire Lumino | Legge la configurazione senza errori | sì |
-| 2 | Concedere il permesso con Shizuku | Compaiono i profili | sì, anche con ADB |
-| 3 | Applicare Rosso | I LED cambiano subito | sì |
-| 4 | Spegnere e riaccendere lo schermo | Il rosso torna | sì |
-| 5 | Riavviare il tablet con Rosso attivo | Il rosso torna, Shizuku non serve | sì |
-| 6 | Aprire Light Strip con Rosso attivo | Non si blocca | sì |
-| 7 | Uscire da Light Strip senza cambiare nulla | Il rosso resta | no |
-| 8 | Applicare Spento | I LED si spengono | sì |
-| 9 | Ripristinare | Torna il colore originale | sì |
-| 10 | Collegare il caricatore | Compare il colore della ricarica | no |
+| 1 | Open Lumino | It reads the configuration without errors | yes |
+| 2 | Grant the permission through Shizuku | The profiles appear | yes, ADB also counts |
+| 3 | Apply Red | The LEDs change right away | yes |
+| 4 | Turn the screen off and on | Red comes back | yes |
+| 5 | Reboot the tablet with Red active | Red comes back without Shizuku | yes |
+| 6 | Open Light Strip with Red active | It does not crash | yes |
+| 7 | Leave Light Strip without changing anything | Red stays | no |
+| 8 | Apply Off | The LEDs turn off | yes |
+| 9 | Restore | The original color comes back | yes |
+| 10 | Plug in the charger | The charging color appears | no |
 
-**Se fallisce la prova 1** (il sistema nega la lettura): leggere e scrivere tramite il servizio Shizuku. In quel caso Shizuku dovrebbe restare attivo.
+**If test 1 fails** (the system denies reading): read and write through the Shizuku service. Shizuku would then have to stay running.
 
-**Se fallisce la prova 3** (l'impostazione cambia ma i LED no): inviare la configurazione al servizio con `notifySceneConfig` tramite Shizuku.
+**If test 3 fails** (the setting changes but the LEDs do not): send the configuration to the service with `notifySceneConfig` through Shizuku.
 
-### Fase 2: profili veri
+### Phase 2: real profiles
 
-- Creazione e modifica dei profili: nome, colore, effetto, zona.
-- Scelta degli scenari di sistema a cui applicare il profilo, compreso quello di gioco con le sue due chiavi.
-- Copia di sicurezza estesa agli scenari modificati.
-- Riquadro nelle Impostazioni rapide per passare da un profilo all'altro.
-- Verifica dei colori nascosti con gli altri effetti e dei multicolore `102`-`108`.
+- Create and edit profiles: name, color, effect, zone.
+- Choose which system scenes a profile applies to, including the game scene and its two keys.
+- Extend the backup to every scene that is changed.
+- Quick Settings tile to switch profiles.
+- Test the hidden colors with the other effects, and the multicolor codes `102`-`108`.
 
-**Conclusa quando** un profilo resta visibile durante gioco, audio, ricarica e raffreddamento, se l'utente lo ha scelto.
+**Done when** a profile stays visible during games, audio, charging and cooling, if the user chose so.
 
-### Fase 3: attivazione automatica
+### Phase 3: automatic switching
 
-- Associazione tra app e profilo, con un profilo predefinito per tutte le altre.
-- Servizio in primo piano, attivo solo a schermo acceso.
-- Priorità alla scelta manuale: sospende l'automazione finché l'utente non la riattiva.
-- Istruzioni per escludere Lumino dal risparmio energetico di RedMagic OS.
+- Link apps to profiles, with a default profile for all other apps.
+- Foreground service that runs only while the screen is on.
+- Manual choice takes precedence: it pauses automation until the user turns it back on.
+- Instructions to exclude Lumino from REDMAGIC OS battery optimization.
 
-**Rilevamento dell'app in primo piano**
+**Detecting the foreground app**
 
-| Metodo | Vantaggi | Svantaggi |
+| Method | Pros | Cons |
 |---|---|---|
-| Accesso ai dati di utilizzo (`UsageStatsManager`) | Non legge il contenuto dello schermo | Richiede controlli periodici |
-| Servizio di accessibilità | Riceve subito il cambio di app | Permesso molto più ampio, da giustificare agli utenti |
+| Usage access (`UsageStatsManager`) | Does not read screen content | Needs periodic checks |
+| Accessibility service | Notified of app changes right away | Much broader permission, which must be justified to users |
 
-Scelta proposta: dati di utilizzo, con un controllo ogni 2 secondi. Il consumo va misurato. L'accessibilità resta l'alternativa se il ritardo o il consumo non sono accettabili.
+Proposed choice: usage access, checked every 2 seconds. Battery use must be measured. The accessibility service remains the fallback if delay or battery use is unacceptable.
 
-**Conclusa quando** il profilo giusto compare entro 3 secondi dal cambio di app e il servizio resta attivo per un'intera giornata d'uso.
+**Done when** the right profile appears within 3 seconds of an app change and the service stays alive through a full day of use.
 
-### Fase 4: distribuzione
+### Phase 4: distribution
 
-- Firma con una chiave stabile, conservata nei segreti di GitHub.
-- Pubblicazione dell'APK nelle Release a ogni tag, compatibile con Obtainium.
-- Licenza, schermate e note di versione.
+- Sign with a stable key, stored in GitHub secrets.
+- Publish the APK to Releases on every tag, compatible with Obtainium.
+- License, screenshots and release notes.
 
-**Conclusa quando** Obtainium installa un aggiornamento sopra la versione precedente mantenendo permesso e profili.
+**Done when** Obtainium installs an update over the previous version and keeps the permission and profiles.
 
-Attivazioni per orario, ricarica o cuffie si valutano dopo la fase 4.
+Switching by time, charging or headphones will be considered after phase 4.
 
-## Rischi
+## Risks
 
-| Rischio | Contromisura |
+| Risk | Mitigation |
 |---|---|
-| Codice non valido salvato nelle impostazioni, con crash a ogni avvio | Codici solo da valori noti, controllo del formato prima della scrittura, rilettura dopo |
-| Un aggiornamento cambia il formato | Controllo della versione: l'app non scrive e lo segnala |
-| Light Strip sovrascrive il profilo | Prova 7. Nella fase 3 il servizio può riapplicarlo |
-| Light Strip si blocca con un colore che non elenca | Prova 6. Il ripristino da Lumino rimette il codice originale |
-| RedMagic OS chiude il servizio in background | Servizio in primo piano ed esclusione dal risparmio energetico |
-| Il produttore blocca la concessione del permesso con `pm grant` | Prova 2, sia con Shizuku sia con ADB |
-| Disinstallazione con un profilo attivo | La copia si perde: ripristinare prima. In ogni caso basta scegliere un colore in Light Strip |
+| Invalid code saved in the settings, crashing at every boot | Codes only from known values, format check before writing, read back afterwards |
+| An update changes the format | Version check: the app does not write and says so |
+| Light Strip overwrites the profile | Test 7. In phase 3 the service can reapply it |
+| Light Strip crashes on a color it does not list | Test 6. Restoring from Lumino puts the original code back |
+| REDMAGIC OS kills the background service | Foreground service and battery optimization exemption |
+| The manufacturer blocks `pm grant` for this permission | Test 2, with both Shizuku and ADB |
+| Uninstalling with a profile active | The backup is lost, so restore first. Choosing a color in Light Strip also fixes it |
 
-## Decisioni aperte
+## Open decisions
 
-1. **Attività e colori:** quali distinguere. Serve per la fase 2.
-2. **Licenza:** da scegliere prima di rendere pubblico il repository.
+1. **Activities and colors:** which ones to tell apart. Needed for phase 2.
+2. **License:** to be chosen before the repository goes public.

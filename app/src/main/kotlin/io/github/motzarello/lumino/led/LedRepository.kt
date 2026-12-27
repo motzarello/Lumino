@@ -1,15 +1,15 @@
 package io.github.motzarello.lumino.led
 
-/** Accesso a Settings.Global, separato per poterlo sostituire nei test. */
+/** Access to Settings.Global, kept separate so tests can replace it. */
 interface GlobalSettings {
-    /** @throws SecurityException se il sistema nega la lettura. */
+    /** @throws SecurityException if the system denies reading. */
     fun get(key: String): String?
 
-    /** @throws SecurityException se manca WRITE_SECURE_SETTINGS. */
+    /** @throws SecurityException if WRITE_SECURE_SETTINGS is missing. */
     fun put(key: String, value: String): Boolean
 }
 
-/** Valori originali, salvati una sola volta prima della prima modifica. */
+/** Original values, saved once before the first change. */
 data class Backup(val scene: ColorScene, val sceneSwitch: String?)
 
 interface BackupStore {
@@ -30,7 +30,7 @@ sealed interface ApplyResult {
 
 class LedRepository(private val settings: GlobalSettings, private val backups: BackupStore) {
 
-    /** @throws ConfigException se la configurazione non è quella attesa. */
+    /** @throws ConfigException if the configuration is not the expected one. */
     fun inspect(): LedSnapshot = LedSnapshot(
         scene = SceneConfig.readColorScene(read(KEY_SCENES)),
         lightsOn = read(KEY_MAIN_SWITCH) == ON,
@@ -47,7 +47,7 @@ class LedRepository(private val settings: GlobalSettings, private val backups: B
         write(target, if (target.enabled) ON else OFF)
     }
 
-    /** Ripristina solo lo scenario COLOR: le altre scelte fatte in Light Strip nel frattempo restano. */
+    /** Restores only the COLOR scene: other changes made in Light Strip in the meantime are kept. */
     fun restore(): ApplyResult = guarded {
         val backup = backups.load() ?: return@guarded ApplyResult.NothingToRestore
         val result = write(backup.scene, backup.sceneSwitch ?: OFF)
@@ -56,8 +56,8 @@ class LedRepository(private val settings: GlobalSettings, private val backups: B
     }
 
     /**
-     * Prima il JSON, poi l'interruttore: così quando il servizio entra nello scenario il colore è già
-     * quello nuovo. Se un passaggio fallisce, rimette il JSON precedente.
+     * JSON first, then the switch: when the service enters the scene, the color is already the new
+     * one. If a step fails, the previous JSON is put back.
      */
     private fun write(scene: ColorScene, sceneSwitch: String): ApplyResult {
         val previous = read(KEY_SCENES)

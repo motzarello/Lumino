@@ -17,7 +17,7 @@ class PreferencesBackupStore(context: Context) : BackupStore {
         )
     }
 
-    // commit = true: la copia deve essere su disco prima di modificare il sistema.
+    // commit = true: the backup must be on disk before the system is changed.
     override fun save(backup: Backup) = preferences.edit(commit = true) {
         putString(CONFIG, backup.scene.config)
         putBoolean(ENABLED, backup.scene.enabled)

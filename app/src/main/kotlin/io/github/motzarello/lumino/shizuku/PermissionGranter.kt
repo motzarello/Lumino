@@ -19,7 +19,7 @@ import rikka.shizuku.Shizuku
 
 enum class GrantResult { GRANTED, SHIZUKU_NOT_RUNNING, SHIZUKU_DENIED, FAILED }
 
-/** Usa Shizuku una volta sola, per ottenere WRITE_SECURE_SETTINGS. Poi l'app non ne ha più bisogno. */
+/** Uses Shizuku once to obtain WRITE_SECURE_SETTINGS. The app does not need it afterwards. */
 class PermissionGranter(private val context: Context) {
 
     val isGranted: Boolean
@@ -42,14 +42,14 @@ class PermissionGranter(private val context: Context) {
         } catch (_: RemoteException) {
             GrantResult.FAILED
         } catch (_: RuntimeException) {
-            // Shizuku segnala così i propri errori, per esempio se si ferma durante la richiesta.
+            // This is how Shizuku reports its errors, for example if it stops during the request.
             if (Shizuku.pingBinder()) GrantResult.FAILED else GrantResult.SHIZUKU_NOT_RUNNING
         }
     }
 
     private suspend fun requestShizukuAccess(): Boolean {
         if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) return true
-        // Vero quando l'utente ha scelto "Nega e non chiedere più".
+        // True when the user chose "Deny and don't ask again".
         if (Shizuku.shouldShowRequestPermissionRationale()) return false
         return suspendCancellableCoroutine { continuation ->
             val listener = object : Shizuku.OnRequestPermissionResultListener {

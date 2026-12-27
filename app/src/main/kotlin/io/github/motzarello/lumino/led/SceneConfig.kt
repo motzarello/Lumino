@@ -3,7 +3,7 @@ package io.github.motzarello.lumino.led
 import org.json.JSONException
 import org.json.JSONObject
 
-/** Valori dello scenario COLOR, chiamato "Modalità di illuminazione" in Light Strip. */
+/** Values of the COLOR scene, called "Lighting mode" in Light Strip. */
 data class ColorScene(val config: String, val enabled: Boolean)
 
 enum class ConfigProblem { MISSING, MALFORMED, UNSUPPORTED_VERSION, SCENE_NOT_FOUND, READ_DENIED }
@@ -11,8 +11,8 @@ enum class ConfigProblem { MISSING, MALFORMED, UNSUPPORTED_VERSION, SCENE_NOT_FO
 class ConfigException(val problem: ConfigProblem) : Exception(problem.name)
 
 /**
- * Legge e modifica il JSON degli scenari. Tocca solo lo scenario COLOR e conserva tutto il resto,
- * compresi i campi che non conosce.
+ * Reads and edits the scenes JSON. Changes only the COLOR scene and keeps everything else,
+ * including fields it does not know.
  */
 object SceneConfig {
     const val SUPPORTED_VERSION = 6

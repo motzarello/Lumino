@@ -1,6 +1,9 @@
 package io.github.motzarello.lumino.led
 
-/** Configurazione con la stessa struttura di quella letta dal tablet. */
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Configuration with the same structure as the one read from the tablet. */
 val SAMPLE_JSON = """
 {
     "version": 6,
@@ -13,6 +16,13 @@ val SAMPLE_JSON = """
     ]
 }
 """.trimIndent()
+
+/** Turns JSON into plain maps and lists, because Android's JSONObject cannot be compared by content. */
+fun Any?.toPlain(): Any? = when (this) {
+    is JSONObject -> keys().asSequence().associateWith { get(it).toPlain() }
+    is JSONArray -> (0 until length()).map { get(it).toPlain() }
+    else -> this
+}
 
 class FakeSettings(
     val values: MutableMap<String, String> = mutableMapOf(

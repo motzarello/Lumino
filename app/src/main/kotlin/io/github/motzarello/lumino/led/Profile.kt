@@ -1,6 +1,6 @@
 package io.github.motzarello.lumino.led
 
-/** Profili dimostrativi della fase 1. Nella fase 2 li sostituiranno quelli creati dall'utente. */
+/** Demo profiles for phase 1. User-created profiles will replace them in phase 2. */
 enum class Profile(val state: LedState) {
     RED(LedState.On(LedCode(LedZone.BOTH, LedEffect.STEADY, LedColor.RED))),
     BLUE(LedState.On(LedCode(LedZone.BOTH, LedEffect.STEADY, LedColor.BLUE))),
