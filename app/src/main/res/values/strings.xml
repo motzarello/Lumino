@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Lumino</string>
+    <string name="device_unsupported">Lumino works only on the REDMAGIC Astra 2. On other models the same codes turn on different colors.</string>
+    <string name="permission_title">Allow access to the lights</string>
+    <string name="permission_text">Lumino needs permission to change system settings. Shizuku grants it once: after that you can stop it.</string>
+    <string name="permission_grant">Allow with Shizuku</string>
+    <string name="permission_adb">Or run this command from a computer, then come back here:</string>
+    <string name="lights_off">The lights are turned off in Settings, under Light Strip. Turn them on to see the profiles.</string>
+    <string name="profiles_title">Profiles</string>
+    <string name="profile_red">Red</string>
+    <string name="profile_blue">Blue</string>
+    <string name="profile_off">Off</string>
+    <string name="profiles_note">While charging, gaming, playing audio or cooling, the system uses the colors of those scenarios.</string>
+    <string name="restore">Restore original color</string>
+    <string name="applied">Profile applied.</string>
+    <string name="restored">Original color restored.</string>
+    <string name="grant_done">Permission granted. You can stop Shizuku.</string>
+    <string name="grant_not_running">Shizuku is not running. Start it and try again.</string>
+    <string name="grant_denied">Shizuku denied access. Allow Lumino in the Shizuku app and try again.</string>
+    <string name="grant_failed">The permission was not granted. Try the command from a computer.</string>
+    <string name="error_permission">Permission is missing. Allow access again.</string>
+    <string name="error_write">The system did not accept the change. The previous color was kept.</string>
+    <string name="error_no_backup">There is no original color to restore.</string>
+    <string name="problem_missing">Light Strip has no saved settings yet. Open it once from Settings, choose a color, then come back here.</string>
+    <string name="problem_version">A system update changed how the lights are saved. Lumino needs an update and will not change anything.</string>
+    <string name="problem_read_denied">The system does not let Lumino read the light settings.</string>
+    <string name="problem_malformed">The light settings are not in the expected format. Lumino will not change anything.</string>
+</resources>

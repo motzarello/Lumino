@@ -1,0 +1,101 @@
+package io.github.motzarello.lumino.shizuku
+
+import android.Manifest
+import android.content.ComponentName
+import android.content.Context
+import android.content.ServiceConnection
+import android.content.pm.PackageManager
+import android.os.IBinder
+import android.os.RemoteException
+import io.github.motzarello.lumino.BuildConfig
+import kotlin.coroutines.resume
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import rikka.shizuku.Shizuku
+
+enum class GrantResult { GRANTED, SHIZUKU_NOT_RUNNING, SHIZUKU_DENIED, FAILED }
+
+/** Usa Shizuku una volta sola, per ottenere WRITE_SECURE_SETTINGS. Poi l'app non ne ha più bisogno. */
+class PermissionGranter(private val context: Context) {
+
+    val isGranted: Boolean
+        get() = context.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==
+            PackageManager.PERMISSION_GRANTED
+
+    val adbCommand: String
+        get() = "adb shell pm grant ${context.packageName} ${Manifest.permission.WRITE_SECURE_SETTINGS}"
+
+    suspend fun grant(): GrantResult {
+        if (!Shizuku.pingBinder() || Shizuku.isPreV11()) return GrantResult.SHIZUKU_NOT_RUNNING
+        return try {
+            if (!requestShizukuAccess()) return GrantResult.SHIZUKU_DENIED
+            withTimeout(SERVICE_TIMEOUT_MS) { runGrantService() }
+            if (isGranted) GrantResult.GRANTED else GrantResult.FAILED
+        } catch (_: TimeoutCancellationException) {
+            GrantResult.FAILED
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: RemoteException) {
+            GrantResult.FAILED
+        } catch (_: RuntimeException) {
+            // Shizuku segnala così i propri errori, per esempio se si ferma durante la richiesta.
+            if (Shizuku.pingBinder()) GrantResult.FAILED else GrantResult.SHIZUKU_NOT_RUNNING
+        }
+    }
+
+    private suspend fun requestShizukuAccess(): Boolean {
+        if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) return true
+        // Vero quando l'utente ha scelto "Nega e non chiedere più".
+        if (Shizuku.shouldShowRequestPermissionRationale()) return false
+        return suspendCancellableCoroutine { continuation ->
+            val listener = object : Shizuku.OnRequestPermissionResultListener {
+                override fun onRequestPermissionResult(requestCode: Int, grantResult: Int) {
+                    if (requestCode != REQUEST_CODE) return
+                    Shizuku.removeRequestPermissionResultListener(this)
+                    if (continuation.isActive) {
+                        continuation.resume(grantResult == PackageManager.PERMISSION_GRANTED)
+                    }
+                }
+            }
+            continuation.invokeOnCancellation { Shizuku.removeRequestPermissionResultListener(listener) }
+            Shizuku.addRequestPermissionResultListener(listener)
+            Shizuku.requestPermission(REQUEST_CODE)
+        }
+    }
+
+    private suspend fun runGrantService() {
+        val args = Shizuku.UserServiceArgs(ComponentName(context.packageName, GrantService::class.java.name))
+            .daemon(false)
+            .processNameSuffix("grant")
+            .debuggable(BuildConfig.DEBUG)
+            .version(BuildConfig.VERSION_CODE)
+        var connection: ServiceConnection? = null
+        try {
+            val binder = suspendCancellableCoroutine<IBinder> { continuation ->
+                val callback = object : ServiceConnection {
+                    override fun onServiceConnected(name: ComponentName, service: IBinder) {
+                        if (continuation.isActive) continuation.resume(service)
+                    }
+
+                    override fun onServiceDisconnected(name: ComponentName) = Unit
+                }
+                connection = callback
+                Shizuku.bindUserService(args, callback)
+            }
+            withContext(Dispatchers.IO) {
+                IGrantService.Stub.asInterface(binder).grantWriteSecureSettings(context.packageName)
+            }
+        } finally {
+            connection?.let { runCatching { Shizuku.unbindUserService(args, it, true) } }
+        }
+    }
+
+    private companion object {
+        const val REQUEST_CODE = 1
+        const val SERVICE_TIMEOUT_MS = 10_000L
+    }
+}
