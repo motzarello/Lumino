@@ -74,7 +74,7 @@ Light Strip lists Random and colors `004` to `008` for all 9 effects. It also li
 | Key | Contents |
 |---|---|
 | `lighting_scene_config_json` | Configuration of all scenes, version 6 |
-| `led_light_dazzling_enable` | Switch for Lighting mode (`COLOR`) |
+| `led_light_dazzling_enable` | Switch for Lighting mode (`COLOR`), called Light Play in the quick settings. The other scenes take precedence over it: with cooling on, the LEDs show `COOL`, then `COLOR` again |
 | `switch_main_lamp_enable` | Main switch for all lights |
 | `lighting_config_game` | Code of the game scene |
 | `nubia_db_game_keys` | Switch for the game scene. `16` when on, `0` when off. Light Strip changes it first, then `enable` in the JSON. *Tested* |

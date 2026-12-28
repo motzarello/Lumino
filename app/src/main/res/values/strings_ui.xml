@@ -28,7 +28,7 @@
     <string name="ui_card_lights">Lights</string>
     <string name="ui_card_when">When</string>
     <string name="ui_only_lighting_mode">Only in Lighting mode</string>
-    <string name="ui_when_text">The profile is always visible in Lighting mode. Additional situations can be selected here.</string>
+    <string name="ui_when_text">The profile is visible in Lighting mode. Games, audio, charging and cooling take precedence and use their own colors, unless selected here.</string>
     <string name="ui_zone">Zone</string>
     <string name="ui_zone_both">Logo and trail</string>
     <string name="ui_zone_logo">Logo only</string>

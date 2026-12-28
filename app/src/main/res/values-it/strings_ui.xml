@@ -28,7 +28,7 @@
     <string name="ui_card_lights">Luci</string>
     <string name="ui_card_when">Quando</string>
     <string name="ui_only_lighting_mode">Solo in Modalità illuminazione</string>
-    <string name="ui_when_text">Il profilo è sempre visibile in Modalità illuminazione. Qui è possibile selezionare altre situazioni.</string>
+    <string name="ui_when_text">Il profilo è visibile in Modalità illuminazione. Giochi, audio, ricarica e raffreddamento hanno la precedenza e usano i propri colori, se non selezionati qui.</string>
     <string name="ui_zone">Zona</string>
     <string name="ui_zone_both">Logo e scia</string>
     <string name="ui_zone_logo">Solo logo</string>
