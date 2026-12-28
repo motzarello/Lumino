@@ -238,21 +238,115 @@ That test also showed that the notice was missing from the page of a profile whe
 
 ### Phase 3: automatic switching
 
-- Link apps to profiles, with a default profile for all other apps.
-- Foreground service that runs only while the screen is on.
-- Manual choice takes precedence: it pauses automation until the user turns it back on.
-- Instructions to exclude Lumino from REDMAGIC OS battery optimization.
+Opening an app shows the profile linked to it. Leaving it brings back the profile chosen by hand.
 
-**Detecting the foreground app**
+#### Behavior
+
+- Each app can have one profile. One profile can serve several apps.
+- The **main profile** is the last one applied by hand, or none. It shows in every app without a link, so there is no separate default to set up. With no main profile, those apps get the original lights.
+
+| Situation | What happens |
+|---|---|
+| A linked app comes to the front | Its profile is applied |
+| Any other app, or the home screen | The main profile comes back |
+| Quick settings, notifications, keyboard, permission dialogs, Lumino itself | Nothing changes |
+| Two apps side by side | The one used last counts |
+| The screen turns off | Checks stop, and start again when it turns on |
+| The new profile is already in use | Nothing is written |
+| A profile is being tried on the tablet | Automation waits for the end of the trial |
+
+**Choice made by hand.** In an app without a link it changes the main profile. In a linked app it lasts until that app is left: the link and the main profile stay as they were.
+
+**Lights changed outside Lumino.** Automation never writes over them. It stops, says so, and starts again after **Reapply** or **Keep**. The same goes for Light Play turned off: Lumino does not turn it back on by itself.
+
+**Restore** also turns automation off, or the next app would change the lights again.
+
+**Games.** A profile shows in a game only if it covers `GAME`. When an app is linked to a profile that does not, and the system declares that app a game, Lumino says so and offers to add Games to the profile. The system may also treat as games apps that do not declare it, like DroidDeck, so the same hint is in the help text.
+
+#### Detecting the app in front
 
 | Method | Pros | Cons |
 |---|---|---|
 | Usage access (`UsageStatsManager`) | Does not read screen content | Needs periodic checks |
 | Accessibility service | Notified of app changes right away | Much broader permission, which must be justified to users |
 
-Proposed choice: usage access, checked every 2 seconds. Battery use must be measured. The accessibility service remains the fallback if delay or battery use is unacceptable.
+Chosen: usage access, reading only the new "activity resumed" events every 2 seconds while the screen is on. The accessibility service remains the fallback if delay or battery use is unacceptable.
 
-**Done when** the right profile appears within 3 seconds of an app change and the service stays alive through a full day of use.
+- The permission, `PACKAGE_USAGE_STATS`, has the same `development` protection as `WRITE_SECURE_SETTINGS`. The Shizuku step, or one more ADB command, should therefore grant both. *To be checked on the tablet, test A.*
+- Otherwise the user grants it in the system settings. Since Android 15 this can require **Allow restricted settings** for apps installed from an APK.
+- The tablet already records these events: each one has the package and the time.
+- The global key `game_app_foreground` exists, but it only covers games, so it is not used.
+
+#### Service
+
+- A foreground service of type `specialUse`: none of the other types describes this work. It runs only with automation on and at least one link.
+- It starts from the app, after a reboot and after an update of Lumino. The restriction of Android 15 on services started at boot does not cover this type.
+- Its notification is silent and shows the app and the profile in use, with **Pause**. Without the permission for notifications the service works anyway.
+- REDMAGIC OS may still close it: the automation page explains how to exclude Lumino from battery optimization. The next start checks which app is in front and corrects the lights.
+
+#### Data
+
+- The document of the profiles goes to version 2, with the links (package and profile), the main profile, the profile in use, and whether automation is on. Version 1 is converted: its active profile becomes the main one.
+- Deleting a profile also deletes its links, and the confirmation says how many.
+- An app that is no longer installed stays in the list, marked, until its link is removed.
+- The backup of the original lights does not change: moving between profiles never touches the originals.
+- Only the last app seen is kept, in memory. Nothing is logged, and Lumino has no internet permission.
+
+#### Screens
+
+- **Automation:** a main switch, the state now ("Red, for DroidDeck"), the list of links with icon, app name and profile, and a button to add one. On a wide screen the list is on the left and the link being edited on the right, like the profiles.
+- **New link:** the installed apps, with search, then the profile. Only apps with a launcher icon are listed, which needs no permission to see every package.
+- **Missing permission:** a card like the one for the lights, instead of a switch that does nothing.
+- **Profile page:** the apps linked to that profile, below When.
+- **Tile:** it also shows when the profile comes from a link, and its list has the main switch.
+
+#### Code structure
+
+| Path | Change |
+|---|---|
+| `automation/` | New: links, the rule that decides the profile (no Android code, so tests cover it), the service, the start at boot |
+| `profiles/` | `ProfileManager` tells a choice made by hand from one made by a link, and stays the only one that changes lights |
+| `data/` | Reading the app in front, list of installed apps |
+| `shizuku/` | Grants the second permission too |
+| `ui/automation/` | The screens above, in place of the placeholder |
+
+#### Steps
+
+Each step ends with the app working and its tests passing.
+
+1. Tests A to D on the tablet, with a small trial build.
+2. Links, main profile and the rule that decides, with the conversion of the saved document.
+3. Service, notification, permission and start at boot.
+4. Automation screens, profile page and tile, in the prototype first.
+5. Full tests, then a day of normal use.
+
+#### Checks before writing the feature
+
+| Test | Question | If the answer is no |
+|---|---|---|
+| A | Does `pm grant` give usage access, and does it survive a reboot? | The user grants it in the system settings |
+| B | Do events arrive for games, Game Space, split screen and small windows? | List the cases that are not covered, or go to the accessibility service |
+| C | How late does the profile appear, checking every 2 seconds? | Check every second |
+| D | Does the service survive one hour with the screen off, and the REDMAGIC cleaning of recent apps? | Instructions for battery optimization, then test again |
+
+#### Phase 3 tests
+
+| Test | Expected result |
+|---|---|
+| 1 | A linked app opens: its profile within 3 seconds |
+| 2 | Home, then an app without a link: the main profile comes back |
+| 3 | From one linked app to another, quickly: only the last profile stays |
+| 4 | Quick settings and keyboard over a linked app: nothing changes |
+| 5 | Another profile from the tile in a linked app: it stays until the app is left |
+| 6 | A color chosen in Light Strip: automation stops and Lumino says so |
+| 7 | A linked game, with a profile that covers Games: its color stays in the game |
+| 8 | Screen off and on, then reboot: automation goes on by itself |
+| 9 | Lumino updated, or closed by the system: it starts again, with the right lights |
+| 10 | Restore: original lights, automation off, and they stay |
+| 11 | A profile with links is deleted: no link is left without a profile |
+| 12 | One day of use: the service is still there, and Lumino is below 1% in the battery statistics |
+
+**Done when** all these tests pass.
 
 ### Phase 4: distribution
 
@@ -282,3 +376,6 @@ Switching by time, charging or headphones will be considered after phase 4.
 2. **Alerts:** whether profiles may also cover notifications, alarms and internet calls. Proposed: no.
 3. **Signing key:** whether to bring the stable key forward from phase 4 to the start of phase 2. Proposed: yes, because changing key later means uninstalling, which loses the permission, the profiles and the backup.
 4. **License:** to be chosen before the repository goes public.
+5. **Choice by hand in a linked app:** proposed: it lasts until the app is left. The first idea was to pause automation until the user turns it back on, which is easy to forget.
+6. **Apps without a link:** proposed: they show the main profile, the last one chosen by hand.
+7. **Delay:** proposed: 2 seconds between checks. One second is quicker but doubles the work.
