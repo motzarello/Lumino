@@ -47,13 +47,27 @@ The preview in the app comes as close as possible to the real lights, but does n
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-The APK is saved in `app/build/outputs/apk/debug/`. Animations stutter in it: to judge them, build the optimized one with `assembleRelease`. For now both are signed with the debug key of the computer, so one can replace the other.
+The APK is saved in `app/build/outputs/apk/debug/`. Animations stutter in it: to judge them, build the optimized one with `assembleRelease`. Without the [signing key](#signing), both are signed with the debug key of the computer, so one can replace the other.
 
 `assemblePrototype` builds the same screens with made-up data, as a separate app that cannot change the lights.
 
 **GitHub Actions:** every push to `main` runs the tests and builds the APK. Download it from the run page, under `lumino-debug`.
 
 Each GitHub Actions run signs the APK with a different debug key, so Android refuses to install it over the previous one. Restore the original lights before uninstalling, because the saved copy is deleted with the app. For repeated testing, use Android Studio, which always signs with the same key.
+
+## Signing
+
+Android installs an update only if it is signed with the same key as the installed version. The key of the releases stays outside the repository, in `.lumino` in the user folder. To create it, run this once in PowerShell:
+
+```
+./scripts/create-signing-key.ps1
+```
+
+It asks for a new password, which is then saved in clear text next to the key, so that Gradle can sign. Keep a copy of `lumino.p12` outside the computer, and the password in a password manager: if they are lost, installed copies can no longer be updated.
+
+From then on `assembleRelease` uses that key. Without it, the build uses the debug key and says so. `LUMINO_SIGNING` can hold the path of another `signing.properties`.
+
+An app signed with the debug key has to be uninstalled before installing one signed with this key, and its profiles are lost. Restore the original lights first.
 
 ## First launch
 

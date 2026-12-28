@@ -2,9 +2,6 @@
 <resources>
     <string name="device_unsupported">Lumino è compatibile solo con REDMAGIC Astra 2. Su altri modelli gli stessi codici producono colori diversi.</string>
     <string name="lights_off">Le luci sono disattivate nelle impostazioni del tablet, alla voce Light Strip. I profili sono visibili solo con le luci attive.</string>
-    <string name="profile_red">Rosso</string>
-    <string name="profile_blue">Blu</string>
-    <string name="profile_off">Spento</string>
     <string name="restored">Luci originali ripristinate</string>
     <string name="restored_automation">Luci originali ripristinate. Profili automatici disattivati</string>
     <string name="auto_channel">Profili automatici</string>

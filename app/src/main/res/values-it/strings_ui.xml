@@ -21,6 +21,7 @@
     <string name="ui_keep_editing">Continua a modificare</string>
     <string name="ui_name">Nome</string>
     <string name="ui_no_profiles">Nessun profilo</string>
+    <string name="ui_no_profiles_text">Creane uno con + per scegliere il colore, l\'effetto e quando usarlo.</string>
     <string name="ui_replaced_title">Luci modificate all\'esterno di Lumino</string>
     <string name="ui_replaced_text">Un\'altra app, come Light Strip, ha modificato i LED.</string>
     <string name="ui_light_play_off_title">Modalità Light Play disattivata</string>
