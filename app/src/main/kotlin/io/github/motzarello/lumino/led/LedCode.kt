@@ -8,15 +8,13 @@ enum class LedZone(val code: String) {
 }
 
 /**
- * Only effects and colors that lit up on the tablet, or that Light Strip offers.
- * A code with no effect file in the firmware leaves the LEDs off.
+ * Only colors that lit up on the tablet, or whose effect file the driver loaded there.
+ * With any other color the LEDs stay off.
+ *
+ * Saved profiles contain these names, like those of [LedZone] and [LedEffect]: do not rename them.
  */
-enum class LedEffect(val code: String) {
-    STEADY("002"),
-}
-
 enum class LedColor(val code: String) {
-    // Missing from Light Strip, tested on the device.
+    // Missing from Light Strip.
     RED("001"),
     PINK("002"),
     ORANGE("003"),
@@ -27,6 +25,36 @@ enum class LedColor(val code: String) {
     CYAN("006"),
     BLUE("007"),
     PURPLE("008"),
+
+    /** Cycles through the colors from AZURE to PURPLE. */
+    RANDOM("201"),
+
+    // Several colors at once, missing from Light Strip.
+    MULTI_1("101"),
+    MULTI_2("102"),
+    MULTI_3("103"),
+    MULTI_4("104"),
+    MULTI_5("105"),
+    MULTI_6("106"),
+    MULTI_7("107"),
+    MULTI_8("108");
+
+    val isMulti: Boolean get() = this >= MULTI_1
+}
+
+enum class LedEffect(val code: String) {
+    STEADY("002"),
+    BREATHE("003"),
+    FLASH("004"),
+    FLOW("006"),
+    WAVE("007"),
+    ECHO("008"),
+    JUMP("009"),
+    STROBE("00a"),
+    MECHA("00c");
+
+    /** Multicolor codes were tried only with steady light. */
+    val colors: List<LedColor> get() = LedColor.entries.filter { this == STEADY || !it.isMulti }
 }
 
 /**
@@ -36,6 +64,10 @@ enum class LedColor(val code: String) {
  * can crash system_server. That is why codes are built only from enums, never from free text.
  */
 data class LedCode(val zone: LedZone, val effect: LedEffect, val color: LedColor) {
+    init {
+        require(color in effect.colors) { "$color does not work with $effect" }
+    }
+
     fun toConfig(): String = zone.code + effect.code + color.code
 }
 

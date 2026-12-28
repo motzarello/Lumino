@@ -46,10 +46,13 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.datastore)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
 
     testImplementation(libs.junit)
+    // In local tests on Windows, the default DataStore storage cannot replace an existing file.
+    testImplementation(libs.androidx.datastore.okio)
     // Android's org.json classes are stubs in local tests, so the real implementation is needed.
     testImplementation(libs.json)
 }

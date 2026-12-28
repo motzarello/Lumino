@@ -28,14 +28,14 @@ import androidx.compose.ui.unit.dp
 import io.github.motzarello.lumino.R
 import io.github.motzarello.lumino.led.ApplyResult
 import io.github.motzarello.lumino.led.ConfigProblem
-import io.github.motzarello.lumino.led.Profile
+import io.github.motzarello.lumino.led.DemoProfile
 import io.github.motzarello.lumino.shizuku.GrantResult
 
 @Composable
 fun MainScreen(
     state: UiState,
     onGrant: () -> Unit,
-    onApply: (Profile) -> Unit,
+    onApply: (DemoProfile) -> Unit,
     onRestore: () -> Unit,
 ) {
     Scaffold { insets ->
@@ -89,13 +89,13 @@ private fun PermissionCard(state: UiState, onGrant: () -> Unit) {
 }
 
 @Composable
-private fun Profiles(state: UiState, onApply: (Profile) -> Unit, onRestore: () -> Unit) {
+private fun Profiles(state: UiState, onApply: (DemoProfile) -> Unit, onRestore: () -> Unit) {
     val snapshot = state.snapshot
     if (snapshot != null && !snapshot.lightsOn) {
         Text(stringResource(R.string.lights_off))
     }
     Title(R.string.profiles_title)
-    Profile.entries.forEach { profile ->
+    DemoProfile.entries.forEach { profile ->
         Button(
             onClick = { onApply(profile) },
             enabled = state.canChangeLights,
@@ -124,10 +124,10 @@ private fun Title(@StringRes text: Int) {
 }
 
 @StringRes
-private fun Profile.label(): Int = when (this) {
-    Profile.RED -> R.string.profile_red
-    Profile.BLUE -> R.string.profile_blue
-    Profile.OFF -> R.string.profile_off
+private fun DemoProfile.label(): Int = when (this) {
+    DemoProfile.RED -> R.string.profile_red
+    DemoProfile.BLUE -> R.string.profile_blue
+    DemoProfile.OFF -> R.string.profile_off
 }
 
 @StringRes

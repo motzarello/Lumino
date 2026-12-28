@@ -1,7 +1,7 @@
 package io.github.motzarello.lumino.led
 
-/** Demo profiles for phase 1. User-created profiles will replace them in phase 2. */
-enum class Profile(val state: LedState) {
+/** Buttons of the phase 1 screen, until the profile list replaces them. */
+enum class DemoProfile(val state: LedState) {
     RED(LedState.On(LedCode(LedZone.BOTH, LedEffect.STEADY, LedColor.RED))),
     BLUE(LedState.On(LedCode(LedZone.BOTH, LedEffect.STEADY, LedColor.BLUE))),
     OFF(LedState.Off),

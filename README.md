@@ -57,6 +57,7 @@ Unplug the charger and turn off cooling before you start: their scenes take prec
 | Path | Contents |
 |---|---|
 | `led/` | Color codes, configuration changes, backup and restore. Independent of Android except for `org.json`, and covered by tests. |
+| `profiles/` | Profiles and their storage. Not used by the app yet. |
 | `data/` | Access to `Settings.Global`, backup storage, device check. |
 | `shizuku/` | Permission grant through Shizuku. |
 | `ui/` | Jetpack Compose screen. |

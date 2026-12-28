@@ -11,7 +11,7 @@ import io.github.motzarello.lumino.led.ConfigException
 import io.github.motzarello.lumino.led.ConfigProblem
 import io.github.motzarello.lumino.led.LedRepository
 import io.github.motzarello.lumino.led.LedSnapshot
-import io.github.motzarello.lumino.led.Profile
+import io.github.motzarello.lumino.led.DemoProfile
 import io.github.motzarello.lumino.shizuku.GrantResult
 import io.github.motzarello.lumino.shizuku.PermissionGranter
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +56,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { reload() }
     }
 
-    fun apply(profile: Profile) = run { Message.Applied(io { repository.apply(profile.state) }) }
+    fun apply(profile: DemoProfile) = run { Message.Applied(io { repository.apply(profile.state) }) }
 
     fun restore() = run { Message.Restored(io { repository.restore() }) }
 

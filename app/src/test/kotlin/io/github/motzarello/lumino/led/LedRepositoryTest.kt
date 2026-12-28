@@ -12,8 +12,8 @@ class LedRepositoryTest {
     private val repository = LedRepository(settings, store, deviceSupported = true)
     private val original = settings.content()
 
-    private val red = Profile.RED.state
-    private val blue = Profile.BLUE.state
+    private val red = DemoProfile.RED.state
+    private val blue = DemoProfile.BLUE.state
     private val redCode = "01_02002001"
     private val allScenes = LedScene.entries.toSet()
 

@@ -65,6 +65,8 @@ The trail has a light blue physical base, visible even when the LEDs are off. Th
 
 Opening Lighting mode in Light Strip puts back the codes of **every** scene, not only `COLOR`, without touching anything. It also replaced purple, one of its own colors, so Light Strip most likely keeps its own copy of the codes and writes it back. The first Light Strip screen changes nothing. *Tested*
 
+Light Strip lists Random and colors `004` to `008` for all 9 effects. It also lists an effect `001`, which has not been examined and which Lumino does not use. *Read*
+
 **Warning:** the service converts the code to a number without handling errors. A malformed code can crash `system_server` and, if it is saved in the settings, the crash may repeat at every boot. *Read*
 
 ## `Settings.Global` keys

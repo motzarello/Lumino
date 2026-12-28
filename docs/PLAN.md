@@ -79,20 +79,20 @@ Later checks showed that the Lighting mode screen saves its own colors for every
 
 ### Phase 2: real profiles
 
-Status: tablet checks done, steps 1 and 2 complete. It covers profiles created by the user, the system scenes they apply to, and a Quick Settings tile. Nothing runs in the background yet.
+Status: tablet checks done, steps 1 to 3 complete. It covers profiles created by the user, the system scenes they apply to, and a Quick Settings tile. Nothing runs in the background yet.
 
 #### Profiles
 
 | Field | Contents |
 |---|---|
 | `id` | Generated once, never shown |
-| `name` | Free text. Only stored and displayed, never part of a code |
+| `name` | Free text, up to 40 characters. Only stored and displayed, never part of a code |
 | `look` | Off, or zone + effect + color |
 | `scenes` | System scenes the profile also covers. `COLOR` is always included |
 
 - Red, Blue and Off become ordinary profiles, created at first launch, that can be edited or deleted.
 - The editor offers every effect with red, pink, orange and the Light Strip colors, and the multicolor codes only with steady light. The list is a table in the code.
-- Profiles and the active profile's `id` are saved in one JSON document with its own version number, in DataStore.
+- Profiles and the active profile's `id` are saved in one JSON document with its own version number, in DataStore. If the document cannot be read, Lumino reports it and does not replace it.
 - Editing the active profile applies it again. Deleting it restores the original lights first.
 
 #### Scenes
@@ -188,7 +188,7 @@ Run on 28 December 2026 over Wi-Fi ADB, because with the cable connected `CHARGE
 
 1. ~~Checks A-G~~ Done, details in [How the tablet's LEDs work](LIGHT-STRIP.md).
 2. ~~Several scenes, their backup and state, with tests~~ Done. Not reachable from the app until step 4.
-3. Profile storage, with tests.
+3. ~~Profile storage, with tests~~ Done. Still to check on the tablet, together with step 4.
 4. Profile list and editor.
 5. Quick Settings tile.
 6. Tests on the tablet.

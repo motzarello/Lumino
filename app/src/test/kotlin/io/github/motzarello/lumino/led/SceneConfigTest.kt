@@ -9,9 +9,18 @@ import org.junit.Test
 class SceneConfigTest {
     @Test
     fun `every code matches the format the system can parse`() {
-        for (zone in LedZone.entries) for (effect in LedEffect.entries) for (color in LedColor.entries) {
+        for (zone in LedZone.entries) for (effect in LedEffect.entries) for (color in effect.colors) {
             val config = LedCode(zone, effect, color).toConfig()
             assertTrue(config, Regex("^(01|02|01_02)[0-9a-f]{6}$").matches(config))
+        }
+    }
+
+    @Test
+    fun `multicolor codes work only with steady light`() {
+        assertEquals(LedColor.entries, LedEffect.STEADY.colors)
+        for (effect in LedEffect.entries - LedEffect.STEADY) {
+            assertEquals(LedColor.entries.filterNot { it.isMulti }, effect.colors)
+            assertThrows(IllegalArgumentException::class.java) { LedCode(LedZone.BOTH, effect, LedColor.MULTI_1) }
         }
     }
 
