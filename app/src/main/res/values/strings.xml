@@ -7,6 +7,9 @@
     <string name="profile_blue">Blue</string>
     <string name="profile_off">Off</string>
     <string name="restored">Original lights restored</string>
+    <string name="restored_automation">Original lights restored. Automatic profiles turned off</string>
+    <string name="auto_channel">Automatic profiles</string>
+    <string name="auto_turn_off">Turn off</string>
     <string name="trying">Test active for five seconds</string>
     <string name="grant_done">Permission granted. Shizuku is no longer required</string>
     <string name="grant_not_running">Shizuku is not running</string>

@@ -292,9 +292,9 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Large title of a main screen in a wide window, where it does not shrink. */
+/** Large title of a main screen. It scrolls away with the content. */
 @Composable
-fun WideTitle(text: String, modifier: Modifier = Modifier) {
+fun MainTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         // In line with the header and the LEDs of the profile next to the list.
@@ -323,9 +323,10 @@ fun RowTitle(text: String) =
 
 /** Every switch of the app: a check in the thumb when it is on. The row around it is the control. */
 @Composable
-fun CheckSwitch(checked: Boolean) = Switch(
+fun CheckSwitch(checked: Boolean, enabled: Boolean = true) = Switch(
     checked = checked,
     onCheckedChange = null,
+    enabled = enabled,
     thumbContent = if (checked) {
         { Icon(Icons.Rounded.Check, contentDescription = null, Modifier.size(SwitchDefaults.IconSize)) }
     } else {

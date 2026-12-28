@@ -44,7 +44,6 @@ import androidx.core.net.toUri
 import io.github.motzarello.lumino.R
 import io.github.motzarello.lumino.ui.LuminoActions
 import io.github.motzarello.lumino.ui.LuminoUiState
-import io.github.motzarello.lumino.ui.common.CollapsingTitle
 import io.github.motzarello.lumino.ui.common.ContentWindow
 import io.github.motzarello.lumino.ui.common.Language
 import io.github.motzarello.lumino.ui.common.Restore
@@ -54,10 +53,9 @@ import io.github.motzarello.lumino.ui.common.RowTitle
 import io.github.motzarello.lumino.ui.common.RowsCorner
 import io.github.motzarello.lumino.ui.common.School
 import io.github.motzarello.lumino.ui.common.ScreenMargin
-import io.github.motzarello.lumino.ui.common.WideTitle
+import io.github.motzarello.lumino.ui.common.MainTitle
 import io.github.motzarello.lumino.ui.common.rowShapes
 import io.github.motzarello.lumino.ui.common.withTap
-import io.github.motzarello.lumino.ui.theme.HeaderTitleStyle
 import io.github.motzarello.lumino.ui.theme.cardColor
 
 data class SettingsItem(val icon: ImageVector, val title: String, val text: String, val onClick: (() -> Unit)? = null)
@@ -89,7 +87,7 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(32.dp),
             ) {
                 Column {
-                    WideTitle(title)
+                    MainTitle(title)
                     LightsRows(state, actions)
                 }
                 AppRows(actions, extra)
@@ -97,17 +95,21 @@ fun SettingsScreen(
             Identity(state.version, Modifier.weight(1f).align(Alignment.CenterVertically).padding(bottom = bottom))
         }
     } else {
-        CollapsingTitle(
-            title, HeaderTitleStyle, padding.calculateTopPadding(), scroll, ContentWindow(ScreenMargin, ScreenMargin, RowsCorner),
+        Column(
+            Modifier
+                .padding(top = padding.calculateTopPadding())
+                .clip(ContentWindow(ScreenMargin, ScreenMargin, RowsCorner))
+                .verticalScroll(scroll)
+                .padding(horizontal = ScreenMargin)
+                .padding(bottom = bottom),
+            verticalArrangement = Arrangement.spacedBy(32.dp),
         ) {
-            Column(
-                Modifier.verticalScroll(scroll).padding(horizontal = ScreenMargin).padding(top = 8.dp, bottom = bottom),
-                verticalArrangement = Arrangement.spacedBy(32.dp),
-            ) {
+            Column {
+                MainTitle(title)
                 LightsRows(state, actions)
-                AppRows(actions, extra)
-                Identity(state.version, Modifier.fillMaxWidth())
             }
+            AppRows(actions, extra)
+            Identity(state.version, Modifier.fillMaxWidth())
         }
     }
 }

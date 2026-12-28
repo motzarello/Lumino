@@ -1,6 +1,5 @@
 package io.github.motzarello.lumino.shizuku
 
-import android.Manifest
 import kotlin.system.exitProcess
 
 /** Run by Shizuku in a separate process, as the shell user. */
@@ -9,8 +8,8 @@ class GrantService : IGrantService.Stub() {
         exitProcess(0)
     }
 
-    override fun grantWriteSecureSettings(packageName: String): Int {
-        val process = ProcessBuilder("pm", "grant", packageName, Manifest.permission.WRITE_SECURE_SETTINGS)
+    override fun grant(packageName: String, permission: String): Int {
+        val process = ProcessBuilder("pm", "grant", packageName, permission)
             .redirectErrorStream(true)
             .start()
         process.inputStream.use { it.readBytes() }

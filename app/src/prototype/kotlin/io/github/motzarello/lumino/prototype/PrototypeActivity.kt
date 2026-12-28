@@ -25,12 +25,20 @@ import io.github.motzarello.lumino.profiles.Profile
 import io.github.motzarello.lumino.ui.LuminoActions
 import io.github.motzarello.lumino.ui.LuminoRoot
 import io.github.motzarello.lumino.ui.LuminoUiState
+import io.github.motzarello.lumino.ui.automation.AppEntry
+import io.github.motzarello.lumino.ui.automation.AppLink
+import io.github.motzarello.lumino.ui.automation.Automation
+import io.github.motzarello.lumino.ui.automation.AutomationActions
+import io.github.motzarello.lumino.ui.automation.AutomationUi
+import io.github.motzarello.lumino.ui.automation.installedApps
 import io.github.motzarello.lumino.ui.common.Science
 import io.github.motzarello.lumino.ui.led.BackStyle
 import io.github.motzarello.lumino.ui.led.backStyle
 import io.github.motzarello.lumino.ui.settings.SettingsItem
 import io.github.motzarello.lumino.ui.theme.LuminoTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The real screens with made-up data, kept in memory only. */
 class PrototypeActivity : ComponentActivity() {
@@ -40,12 +48,12 @@ class PrototypeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            LuminoTheme { LuminoRoot(model.state, model, model.messages, model.extraSettings) }
+            LuminoTheme { LuminoRoot(model.state, model, model.messages, model.extraSettings, Automation(model.automation.copy(mainId = model.state.activeId), model)) }
         }
     }
 }
 
-class PrototypeModel(application: Application) : AndroidViewModel(application), LuminoActions {
+class PrototypeModel(application: Application) : AndroidViewModel(application), LuminoActions, AutomationActions {
     val messages = SnackbarHostState()
     var state by mutableStateOf(
         LuminoUiState(
@@ -63,6 +71,13 @@ class PrototypeModel(application: Application) : AndroidViewModel(application), 
     )
         private set
 
+    var automation by mutableStateOf(AutomationUi())
+        private set
+
+    init {
+        viewModelScope.launch { automation = automation.copy(apps = withContext(Dispatchers.IO) { installedApps(application) }) }
+    }
+
     /** Read again each time, in the current language. */
     val extraSettings get() = listOf(
         SettingsItem(
@@ -75,6 +90,16 @@ class PrototypeModel(application: Application) : AndroidViewModel(application), 
         },
         SettingsItem(Icons.Rounded.Science, text(R.string.proto_no_permission), text(R.string.proto_no_permission_text)) {
             state = state.copy(permissionGranted = false, activeId = null, replaced = false)
+        },
+        SettingsItem(Icons.Rounded.Science, text(R.string.proto_interrupt), text(R.string.proto_interrupt_text)) {
+            if (automation.on) {
+                automation = automation.copy(on = false, interrupted = true)
+            } else {
+                message(text(R.string.proto_automation_first))
+            }
+        },
+        SettingsItem(Icons.Rounded.Science, text(R.string.proto_automation_reset), text(R.string.proto_automation_reset_text)) {
+            automation = AutomationUi(apps = automation.apps)
         },
     )
 
@@ -102,6 +127,8 @@ class PrototypeModel(application: Application) : AndroidViewModel(application), 
 
     override fun restore() {
         state = state.copy(activeId = null, replaced = false)
+        // Or the next app would change the lights again.
+        automation = automation.copy(on = false)
         message(text(R.string.proto_restore))
     }
 
@@ -117,6 +144,7 @@ class PrototypeModel(application: Application) : AndroidViewModel(application), 
             profiles = state.profiles.filterNot { it.id == id },
             activeId = state.activeId.takeUnless { it == id },
         )
+        automation = automation.copy(links = automation.links.filterNot { it.profileId == id })
     }
 
     override fun tryOnTablet(look: LedState) = message(text(R.string.proto_test))
@@ -133,6 +161,30 @@ class PrototypeModel(application: Application) : AndroidViewModel(application), 
             if (state.permissionGranted) apply(it.id)
         }
         state = state.copy(onboarding = false)
+    }
+
+    override fun setOn(on: Boolean) {
+        automation = automation.copy(on = on, interrupted = false)
+    }
+
+    override fun grantUsageAccess() {
+        automation = automation.copy(usageAccess = true)
+    }
+
+    override fun confirmBackground() {
+        automation = automation.copy(backgroundConfirmed = true, interrupted = false)
+    }
+
+    override fun link(app: AppEntry, profileId: String) {
+        val link = AppLink(app, profileId)
+        val exists = automation.links.any { it.app.packageName == app.packageName }
+        automation = automation.copy(
+            links = if (exists) automation.links.map { if (it.app.packageName == app.packageName) link else it } else automation.links + link,
+        )
+    }
+
+    override fun unlink(packageName: String) {
+        automation = automation.copy(links = automation.links.filterNot { it.app.packageName == packageName })
     }
 
     override fun showOnboarding() {

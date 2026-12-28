@@ -6,6 +6,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import io.github.motzarello.lumino.LuminoApplication
 import io.github.motzarello.lumino.R
+import io.github.motzarello.lumino.automation.AutomationService
 import io.github.motzarello.lumino.data.DeviceSupport
 import io.github.motzarello.lumino.data.LightsObserver
 import io.github.motzarello.lumino.profiles.ProfileBook
@@ -20,7 +21,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
-/** Shows the profile in use. It works only while the quick settings are open: nothing runs in the background. */
+/** Shows the profile in use. It works only while the quick settings are open. */
 class LuminoTileService : TileService() {
     private val manager by lazy { (application as LuminoApplication).profileManager }
     private val granter by lazy { PermissionGranter(this) }
@@ -32,6 +33,8 @@ class LuminoTileService : TileService() {
         updates?.cancel()
         observer.start()
         updates = scope.launch {
+            // After a reboot the system may have withheld it.
+            AutomationService.startIfNeeded(this@LuminoTileService)
             manager.refresh()
             val book: Flow<ProfileBook?> = manager.book
             combine(book.catch { if (it is IOException) emit(null) else throw it }, manager.lights) { profiles, lights ->

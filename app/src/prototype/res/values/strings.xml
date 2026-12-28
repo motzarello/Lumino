@@ -17,4 +17,9 @@
     <string name="proto_drawing">Preview only: drawing</string>
     <string name="proto_drawing_detailed">Detailed</string>
     <string name="proto_drawing_simple">Simplified</string>
+    <string name="proto_interrupt">Preview only: interrupt automation</string>
+    <string name="proto_interrupt_text">Shows the interruption notice</string>
+    <string name="proto_automation_first">Turn automation on first</string>
+    <string name="proto_automation_reset">Preview only: reset automation</string>
+    <string name="proto_automation_reset_text">Removes associations and setup</string>
 </resources>

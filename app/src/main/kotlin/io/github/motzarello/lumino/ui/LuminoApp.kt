@@ -66,11 +66,11 @@ import io.github.motzarello.lumino.led.LedScene
 import io.github.motzarello.lumino.led.LedState
 import io.github.motzarello.lumino.led.LedZone
 import io.github.motzarello.lumino.profiles.Profile
+import io.github.motzarello.lumino.ui.automation.Automation
 import io.github.motzarello.lumino.ui.automation.AutomationScreen
 import io.github.motzarello.lumino.ui.common.ActionButton
 import io.github.motzarello.lumino.ui.common.AutoAwesome
 import io.github.motzarello.lumino.ui.common.BarTab
-import io.github.motzarello.lumino.ui.common.CollapsingTitle
 import io.github.motzarello.lumino.ui.common.ContentWindow
 import io.github.motzarello.lumino.ui.common.FloatingBar
 import io.github.motzarello.lumino.ui.common.FloatingBarFade
@@ -81,7 +81,7 @@ import io.github.motzarello.lumino.ui.common.RowsCorner
 import io.github.motzarello.lumino.ui.common.ScreenMargin
 import io.github.motzarello.lumino.ui.common.SideBar
 import io.github.motzarello.lumino.ui.common.SideBarSpace
-import io.github.motzarello.lumino.ui.common.WideTitle
+import io.github.motzarello.lumino.ui.common.MainTitle
 import io.github.motzarello.lumino.ui.common.withTap
 import io.github.motzarello.lumino.ui.profiles.ProfileDetail
 import io.github.motzarello.lumino.ui.profiles.ProfileList
@@ -89,7 +89,6 @@ import io.github.motzarello.lumino.ui.profiles.defaultCode
 import io.github.motzarello.lumino.ui.profiles.label
 import io.github.motzarello.lumino.ui.settings.SettingsItem
 import io.github.motzarello.lumino.ui.settings.SettingsScreen
-import io.github.motzarello.lumino.ui.theme.HeaderTitleStyle
 import io.github.motzarello.lumino.ui.theme.slideAndFade
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -125,6 +124,9 @@ private class Navigation {
 
     /** Deleted once its page has gone, so that its row can be seen leaving the list. */
     var leaving by mutableStateOf<String?>(null)
+
+    /** The sheet that gives a profile to an app is open. */
+    var linking by mutableStateOf(false)
 
     fun open(id: String) {
         selected = id
@@ -189,6 +191,7 @@ fun LuminoApp(
     actions: LuminoActions,
     messages: SnackbarHostState,
     extraSettings: List<SettingsItem> = emptyList(),
+    automation: Automation,
 ) {
     val navigation = rememberSaveable(saver = Navigation.Saver) { Navigation() }
     val listState = rememberLazyListState()
@@ -204,9 +207,9 @@ fun LuminoApp(
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (wide) {
-            WideApp(state, actions, navigation, listState, insets, create, extraSettings)
+            WideApp(state, actions, navigation, listState, insets, create, extraSettings, automation)
         } else {
-            NarrowApp(state, actions, navigation, listState, insets, create, extraSettings)
+            NarrowApp(state, actions, navigation, listState, insets, create, extraSettings, automation)
         }
         // Above the bar, or above the main button of a profile.
         val below = when {
@@ -251,6 +254,7 @@ private fun ProfilePage(
     onBack: (() -> Unit)?,
     onDelete: () -> Unit,
     padding: PaddingValues,
+    automation: Automation,
     modifier: Modifier = Modifier,
 ) {
     val draft = navigation.draft
@@ -281,6 +285,7 @@ private fun ProfilePage(
         },
         padding = padding,
         modifier = modifier,
+        linkedApps = automation.state.links.filter { it.profileId == profile.id }.map { it.app },
     )
 }
 
@@ -293,6 +298,7 @@ private fun WideApp(
     insets: PaddingValues,
     create: () -> Unit,
     extraSettings: List<SettingsItem>,
+    automation: Automation,
 ) {
     LaunchedEffect(navigation.leaving) {
         navigation.leaving?.let {
@@ -332,7 +338,7 @@ private fun WideApp(
                         .width(360.dp)
                         .padding(top = insets.calculateTopPadding())
                         .clip(ContentWindow(0.dp, 0.dp, RowsCorner)),
-                    title = { WideTitle(stringResource(R.string.ui_nav_profiles)) },
+                    title = { MainTitle(stringResource(R.string.ui_nav_profiles)) },
                 )
                 Spacer(Modifier.width(24.dp))
                 if (profile != null) {
@@ -354,11 +360,12 @@ private fun WideApp(
                             actions.delete(profile.id)
                         },
                         padding = PaddingValues(top = insets.calculateTopPadding() + 8.dp, bottom = insets.calculateBottomPadding()),
+                        automation = automation,
                         modifier = Modifier.weight(1f),
                     )
                 }
             }
-            Destination.AUTOMATION -> AutomationScreen(wide = true, padding)
+            Destination.AUTOMATION -> Automations(automation, state, actions, navigation, wide = true, padding)
             Destination.SETTINGS -> SettingsScreen(state, actions, wide = true, padding, extraSettings)
         }
     }
@@ -368,10 +375,8 @@ private fun WideApp(
             selected = navigation.destination,
             onSelect = select(navigation),
             // Not while a new profile is open: each press would only start another one.
-            action = navigation.destination == Destination.PROFILES && navigation.draft == null,
-            actionButton = {
-                ActionButton(Icons.Rounded.Add, stringResource(R.string.ui_new_profile), create, vertical = true)
-            },
+            action = hasAction(navigation, state, automation) && navigation.draft == null,
+            actionButton = { AddButton(navigation, create, vertical = true) },
         )
     }
 }
@@ -386,6 +391,7 @@ private fun NarrowApp(
     insets: PaddingValues,
     create: () -> Unit,
     extraSettings: List<SettingsItem>,
+    automation: Automation,
 ) {
     val target = navigation.selected.takeIf { id -> navigation.open && (id == navigation.draft?.id || state.profiles.any { it.id == id }) }
     val seekable = remember { SeekableTransitionState(target) }
@@ -432,7 +438,7 @@ private fun NarrowApp(
         val profile = navigation.draft?.takeIf { it.id == id } ?: state.profiles.find { it.id == id }
         if (id == null || profile == null) {
             saved.SaveableStateProvider("main") {
-                MainScreen(state, actions, navigation, listState, insets, create, extraSettings)
+                MainScreen(state, actions, navigation, listState, insets, create, extraSettings, automation)
             }
         } else {
             ProfilePage(
@@ -448,6 +454,7 @@ private fun NarrowApp(
                     end = ScreenMargin,
                     bottom = insets.calculateBottomPadding(),
                 ),
+                automation = automation,
             )
         }
     }
@@ -462,6 +469,7 @@ private fun MainScreen(
     insets: PaddingValues,
     create: () -> Unit,
     extraSettings: List<SettingsItem>,
+    automation: Automation,
 ) {
     val padding = PaddingValues(
         top = insets.calculateTopPadding(),
@@ -470,25 +478,21 @@ private fun MainScreen(
     Box(Modifier.fillMaxSize()) {
         Destinations(navigation.destination, vertical = false) { destination ->
             when (destination) {
-                Destination.PROFILES -> CollapsingTitle(
-                    stringResource(R.string.ui_nav_profiles),
-                    HeaderTitleStyle,
-                    insets.calculateTopPadding(),
-                    listState,
-                    ContentWindow(ScreenMargin, ScreenMargin, RowsCorner),
-                ) {
-                    ProfileList(
-                        state = state,
-                        actions = actions,
-                        selectedId = null,
-                        created = navigation.created,
-                        onShown = { navigation.created = null },
-                        onOpen = navigation::open,
-                        listState = listState,
-                        padding = PaddingValues(ScreenMargin, 0.dp, ScreenMargin, padding.calculateBottomPadding()),
-                    )
-                }
-                Destination.AUTOMATION -> AutomationScreen(wide = false, padding)
+                Destination.PROFILES -> ProfileList(
+                    state = state,
+                    actions = actions,
+                    selectedId = null,
+                    created = navigation.created,
+                    onShown = { navigation.created = null },
+                    onOpen = navigation::open,
+                    listState = listState,
+                    padding = PaddingValues(ScreenMargin, 0.dp, ScreenMargin, padding.calculateBottomPadding()),
+                    modifier = Modifier
+                        .padding(top = insets.calculateTopPadding())
+                        .clip(ContentWindow(ScreenMargin, ScreenMargin, RowsCorner)),
+                    title = { MainTitle(stringResource(R.string.ui_nav_profiles)) },
+                )
+                Destination.AUTOMATION -> Automations(automation, state, actions, navigation, wide = false, padding)
                 Destination.SETTINGS -> SettingsScreen(state, actions, wide = false, padding, extraSettings)
             }
         }
@@ -499,13 +503,39 @@ private fun MainScreen(
             tabs = Destination.entries,
             selected = navigation.destination,
             onSelect = select(navigation),
-            action = navigation.destination == Destination.PROFILES,
-            actionButton = {
-                ActionButton(Icons.Rounded.Add, stringResource(R.string.ui_new_profile), create, vertical = false)
-            },
+            action = hasAction(navigation, state, automation),
+            actionButton = { AddButton(navigation, create, vertical = false) },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = insets.calculateBottomPadding() + 8.dp),
         )
     }
+}
+
+@Composable
+private fun Automations(
+    automation: Automation,
+    state: LuminoUiState,
+    actions: LuminoActions,
+    navigation: Navigation,
+    wide: Boolean,
+    padding: PaddingValues,
+) = AutomationScreen(automation, state, actions, navigation.linking, { navigation.linking = false }, wide, padding)
+
+/** The button next to the bar adds a profile or, in the automation page, gives a profile to an app. */
+private fun hasAction(navigation: Navigation, state: LuminoUiState, automation: Automation) = when (navigation.destination) {
+    Destination.PROFILES -> true
+    Destination.AUTOMATION -> state.profiles.isNotEmpty()
+    Destination.SETTINGS -> false
+}
+
+@Composable
+private fun AddButton(navigation: Navigation, create: () -> Unit, vertical: Boolean) {
+    val links = navigation.destination == Destination.AUTOMATION
+    ActionButton(
+        Icons.Rounded.Add,
+        stringResource(if (links) R.string.ui_auto_add else R.string.ui_new_profile),
+        if (links) ({ navigation.linking = true }) else create,
+        vertical,
+    )
 }
 
 @Composable

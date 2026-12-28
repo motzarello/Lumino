@@ -178,7 +178,7 @@ fun ProfileRow(
  * of the same color. The shape sets it apart from buttons.
  */
 @Composable
-private fun ProfileBadge(profile: Profile) {
+fun ProfileBadge(profile: Profile) {
     val look = profile.look
     val colors = MaterialTheme.colorScheme
     val dark = colors.background.luminance() < 0.5f

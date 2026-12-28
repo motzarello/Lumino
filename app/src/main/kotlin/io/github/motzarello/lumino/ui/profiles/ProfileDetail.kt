@@ -30,7 +30,9 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,13 +59,17 @@ import io.github.motzarello.lumino.profiles.Profile
 import io.github.motzarello.lumino.ui.LuminoActions
 import io.github.motzarello.lumino.ui.LuminoUiState
 import io.github.motzarello.lumino.ui.common.CircleButton
+import io.github.motzarello.lumino.ui.automation.AppEntry
+import io.github.motzarello.lumino.ui.automation.AppIcon
 import io.github.motzarello.lumino.ui.common.ContentWindow
 import io.github.motzarello.lumino.ui.common.HeroButton
 import io.github.motzarello.lumino.ui.common.JoinedButton
 import io.github.motzarello.lumino.ui.common.JoinedButtons
 import io.github.motzarello.lumino.ui.common.Lightbulb
+import io.github.motzarello.lumino.ui.common.RowTitle
 import io.github.motzarello.lumino.ui.common.RowsCorner
 import io.github.motzarello.lumino.ui.common.SectionLabel
+import io.github.motzarello.lumino.ui.common.rowShapes
 import io.github.motzarello.lumino.ui.common.withTap
 import io.github.motzarello.lumino.ui.led.LedStrip
 import io.github.motzarello.lumino.ui.theme.cardColor
@@ -76,6 +82,7 @@ private data class Place(val id: String, val index: Int)
  * scroll, so that the LEDs always show what they do.
  *
  * @param onBack goes back to the list, when the list is not next to the page.
+ * @param linkedApps the apps that show this profile by themselves.
  * @param onSaveNew saves a new profile, null for the others: their changes are saved at once.
  */
 @Composable
@@ -88,6 +95,7 @@ fun ProfileDetail(
     onSaveNew: (() -> Unit)?,
     padding: PaddingValues,
     modifier: Modifier = Modifier,
+    linkedApps: List<AppEntry> = emptyList(),
 ) {
     val place = Place(profile.id, state.profiles.indexOfFirst { it.id == profile.id })
     val direction = LocalLayoutDirection.current
@@ -99,7 +107,7 @@ fun ProfileDetail(
             end = padding.calculateEndPadding(direction),
         ),
     ) {
-        Header(profile, place, actions, onBack, onDelete, isNew = onSaveNew != null)
+        Header(profile, place, actions, onBack, onDelete, isNew = onSaveNew != null, linked = linkedApps.isNotEmpty())
         LedStrip(
             look = profile.look,
             description = stringResource(R.string.ui_strip_description, profile.look.summary()),
@@ -136,6 +144,7 @@ fun ProfileDetail(
                 LightsSection(item.look) { actions.save(item.copy(look = it)) }
                 SectionLabel(stringResource(R.string.ui_card_when), Modifier.padding(start = 8.dp, top = 24.dp, bottom = 8.dp))
                 WhenSection(item.scenes) { actions.save(item.copy(scenes = it)) }
+                if (shown.id == profile.id && linkedApps.isNotEmpty()) LinkedApps(linkedApps)
             }
         }
         Row(
@@ -154,6 +163,21 @@ fun ProfileDetail(
     }
 }
 
+@Composable
+private fun LinkedApps(apps: List<AppEntry>) {
+    SectionLabel(stringResource(R.string.ui_auto_apps), Modifier.padding(start = 8.dp, top = 24.dp, bottom = 8.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        apps.forEachIndexed { index, app ->
+            SegmentedListItem(
+                shapes = rowShapes(index, apps.size),
+                verticalAlignment = Alignment.CenterVertically,
+                colors = ListItemDefaults.segmentedColors(containerColor = cardColor),
+                leadingContent = { AppIcon(app, 40.dp) },
+            ) { RowTitle(app.name) }
+        }
+    }
+}
+
 /** Another profile comes from its side of the list. */
 private fun move(from: Place, to: Place) = slideAndFade(to.index > from.index, vertical = true)
 
@@ -165,6 +189,7 @@ private fun Header(
     onBack: (() -> Unit)?,
     onDelete: () -> Unit,
     isNew: Boolean,
+    linked: Boolean,
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -185,7 +210,7 @@ private fun Header(
                     Modifier.fillMaxWidth().semantics { heading() },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineSmall,
                 )
             }
             JoinedButtons(
@@ -203,7 +228,10 @@ private fun Header(
         AlertDialog(
             onDismissRequest = { deleting = false },
             title = { Text(stringResource(R.string.ui_delete_title, profile.name)) },
-            text = { Text(stringResource(R.string.ui_delete_text)) },
+            text = {
+                val text = stringResource(R.string.ui_delete_text)
+                Text(if (linked) text + " " + stringResource(R.string.ui_auto_delete_links) else text)
+            },
             confirmButton = {
                 Button(
                     withTap {

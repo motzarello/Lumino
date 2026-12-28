@@ -59,7 +59,9 @@ A configuration applies the same effect and the same color to every zone it list
 | `102`-`108` multicolor | no | On, a different color for each LED |
 | `201` random | yes | Cycles through colors `004` to `008`. The system sends them one at a time, about ten seconds each |
 
-Red, pink and orange also work with the 8 other effects: the driver loads the effect file for both zones. With color `009`, used as a control, it does not. *Tested* through the driver log. The multicolor codes were tried only with steady light.
+Red, pink and orange also work with the 8 other effects: the driver loads the effect file for both zones. With color `009`, used as a control, it does not. *Tested* through the driver log.
+
+The multicolor codes were tried one by one with the same 8 effects. The driver loads the files of both zones for 58 combinations out of 64. The other six are flow (`006`) with `103`-`108`: the firmware has the file of the logo, but not the one of the trail. *Tested* through the driver log. How each LED is colored during these effects has not been filmed: the preview in Lumino uses the colors of the steady light.
 
 The trail has a light blue physical base, visible even when the LEDs are off. This is the most likely reason why red, pink and orange look worse, but it is not confirmed.
 
@@ -96,7 +98,8 @@ Light Strip lists Random and colors `004` to `008` for all 9 effects. It also li
 | `led_light_dazzling_enable` | Switch for Lighting mode (`COLOR`), called Light Play in the quick settings. The other scenes take precedence over it: with cooling on, the LEDs show `COOL`, then `COLOR` again |
 | `switch_main_lamp_enable` | Main switch for all lights |
 | `lighting_config_game` | Code of the game scene |
-| `nubia_db_game_keys` | Switch for the game scene. `16` when on, `0` when off. Light Strip changes it first, then `enable` in the JSON. *Tested* |
+| `nubia_db_game_keys` | One bit for each function of the games. The lights look only at bit `16`, and a key that was never set counts as on. *Read* During a game another bit turns on: `17` instead of `16`. Light Strip changes the key first, then `enable` in the JSON. *Tested* |
+| `lighting_night_mode_config_json` | Night mode, with `enable`, `startTime` and `endTime`. It was never set on the tablet used for the tests, and what it does to the LEDs has not been examined. *Read* |
 
 At boot, the service takes the game scene code from `lighting_config_game` and ignores the one in the JSON. To change it permanently, update both. *Read*
 

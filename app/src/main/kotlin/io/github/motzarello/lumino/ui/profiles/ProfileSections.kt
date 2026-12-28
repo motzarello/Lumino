@@ -115,10 +115,10 @@ fun LightsSection(look: LedState, onChange: (LedState) -> Unit) {
             ) {
                 CardSection(R.string.ui_color, wholeWidth = true) {
                     ScrollingChoice(LedColor.entries.size, LedColor.entries.indexOf(code.color), SwatchSize, spacing = 8.dp) { index ->
-                        // Every color is always offered: a multicolor one switches to steady light, the only effect it works with.
+                        // Every color is always offered: one that does not work with the effect switches to steady light.
                         val color = LedColor.entries[index]
                         Swatch(color, color == code.color) {
-                            choose(code.copy(color = color, effect = if (color.isMulti) LedEffect.STEADY else code.effect))
+                            choose(code.copy(color = color, effect = if (color in code.effect.colors) code.effect else LedEffect.STEADY))
                         }
                     }
                 }

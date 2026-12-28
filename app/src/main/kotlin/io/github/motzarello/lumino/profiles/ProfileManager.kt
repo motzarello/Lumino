@@ -32,6 +32,15 @@ data class Lights(
     val lightPlayOff: Boolean = false,
 )
 
+/** What happened when an app came to the front. */
+enum class SwitchResult {
+    /** The lights are right for the app, or cannot be. */
+    DONE,
+
+    /** Not now: a look is being tried, or the lights were changed outside Lumino. To be asked again. */
+    WAITING,
+}
+
 /**
  * Keeps the profiles and the lights in step. One per process, and one change at a time.
  *
@@ -57,6 +66,10 @@ class ProfileManager(
     private val mutex = Mutex()
     private var trialEnd: Job? = null
 
+    /** The last app that came to the front, and the last one that got its lights. */
+    private var front: String? = null
+    private var served: String? = null
+
     /** Looks at the lights again. During a trial they are not those of the profile, so nothing changes. */
     suspend fun refresh() = locked {
         if (trialEnd == null) {
@@ -65,19 +78,102 @@ class ProfileManager(
         }
     }
 
+    /** The choice of the user, for every app without a profile of its own. */
     suspend fun apply(id: String): ApplyResult = change {
-        val profile = profiles.book.first().profiles.find { it.id == id } ?: return@change ApplyResult.Success
-        leds.apply(profile.look, profile.scenes).also { if (it == ApplyResult.Success) profiles.setActive(id) }
+        put(id).also {
+            if (it == ApplyResult.Success) {
+                profiles.setActive(id)
+                // An app with its own profile shows it when the user goes back there.
+                served = null
+            }
+        }
     }
 
-    /** Puts the original lights back. */
+    /**
+     * A choice made over the app in front, without leaving it. If that app has a profile of its own, the choice lasts
+     * until the app is left, and nothing else changes.
+     */
+    suspend fun applyHere(id: String): ApplyResult = change {
+        val book = profiles.book.first()
+        val temporary = book.automationOn && front in book.links
+        put(id).also {
+            if (it == ApplyResult.Success) {
+                if (temporary) profiles.setShown(id) else profiles.setActive(id)
+                served = front
+            }
+        }
+    }
+
+    /** Puts back the lights of the profile in use, changed outside Lumino. */
+    suspend fun applyAgain(): ApplyResult = change {
+        val id = profiles.book.first().activeId ?: return@change ApplyResult.Success
+        put(id).also { served = front }
+    }
+
+    /** Puts the original lights back. Automation stops too, or the next app would change them again. */
     suspend fun restore(): ApplyResult = change {
-        leds.restore().also { if (it.leavesNothing) profiles.setActive(null) }
+        leds.restore().also {
+            if (it.leavesNothing) {
+                profiles.setAutomation(false)
+                profiles.setActive(null)
+            }
+        }
     }
 
     /** Accepts the lights chosen outside Lumino. */
     suspend fun keepCurrent(): ApplyResult = change {
-        leds.keepCurrent().also { if (it.leavesNothing) profiles.setActive(null) }
+        leds.keepCurrent().also {
+            if (it.leavesNothing) profiles.setActive(null)
+            served = front
+        }
+    }
+
+    /** Turned off, the choice of the user comes back, unless something else changed the lights. */
+    suspend fun setAutomation(on: Boolean): ApplyResult = change {
+        profiles.setAutomation(on)
+        served = null
+        val book = profiles.book.first()
+        if (on || book.activeId == book.mainId || status() == LedStatus.REPLACED) ApplyResult.Success else putShown(book.mainId)
+    }
+
+    /** Gives the app a profile of its own, or takes it away with null. It counts from the next time the app is opened. */
+    suspend fun setLink(packageName: String, id: String?) = locked {
+        profiles.setLink(packageName, id)
+        served = null
+    }
+
+    /** Shows the profile of the app that came to the front. Never over lights changed outside Lumino. */
+    suspend fun switchTo(packageName: String): SwitchResult = locked {
+        front = packageName
+        val book = profiles.book.first()
+        if (!book.automationOn || packageName == served) return@locked SwitchResult.DONE
+        if (trialEnd != null) return@locked SwitchResult.WAITING
+        putBackTrial()
+        try {
+            val status = status()
+            if (status == LedStatus.REPLACED) return@locked SwitchResult.WAITING
+            val wanted = book.profileFor(packageName)?.id
+            val right = wanted == book.activeId && (wanted == null || status == LedStatus.ACTIVE)
+            if (!right) putShown(wanted)
+        } catch (_: ConfigException) {
+            // Looking at the lights reports the problem.
+        } finally {
+            look()
+        }
+        served = packageName
+        SwitchResult.DONE
+    }
+
+    private suspend fun put(id: String): ApplyResult {
+        val profile = profiles.book.first().profiles.find { it.id == id } ?: return ApplyResult.Success
+        return leds.apply(profile.look, profile.scenes)
+    }
+
+    /** Without changing the choice of the user. */
+    private suspend fun putShown(id: String?): ApplyResult {
+        val result = if (id == null) leds.restore() else put(id)
+        if (result == ApplyResult.Success || id == null && result.leavesNothing) profiles.setShown(id)
+        return result
     }
 
     /** Applies the active profile again if its lights changed, but never over lights chosen outside Lumino. */
@@ -101,6 +197,7 @@ class ProfileManager(
         val result = if (profiles.book.first().activeId == id) leds.restore() else ApplyResult.Success
         if (!result.leavesNothing) return@change result
         profiles.delete(id)
+        served = null
         ApplyResult.Success
     }
 

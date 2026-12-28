@@ -236,7 +236,7 @@ class LedRepositoryTest {
 
     @Test
     fun `leaves games alone when their switch is unknown`() {
-        settings.values[LedKey.GAME_SWITCH.key] = "3"
+        settings.values[LedKey.GAME_SWITCH.key] = "on"
         val before = settings.content()
         assertEquals(
             ApplyResult.Incompatible(ConfigProblem.UNKNOWN_GAME_SWITCH),
@@ -244,7 +244,7 @@ class LedRepositoryTest {
         )
         assertEquals(before, settings.content())
         assertEquals(ApplyResult.Success, repository.apply(red))
-        assertEquals("3", value(LedKey.GAME_SWITCH))
+        assertEquals("on", value(LedKey.GAME_SWITCH))
     }
 
     @Test
@@ -279,5 +279,29 @@ class LedRepositoryTest {
         assertEquals(ApplyResult.Incompatible(ConfigProblem.UNSUPPORTED_VERSION), repository.apply(red))
         assertEquals(unknown, settings.values[LedRepository.KEY_SCENES])
         assertNull(store.text)
+    }
+
+    /** During a game the system turns on another bit of the same key: 17 instead of 16. */
+    @Test
+    fun `the other functions of the games are left alone`() {
+        settings.values[LedKey.GAME_SWITCH.key] = "17"
+        assertEquals(ApplyResult.Success, repository.apply(LedState.Off, setOf(LedScene.GAME)))
+        assertEquals("1", value(LedKey.GAME_SWITCH))
+        assertEquals(LedStatus.ACTIVE, repository.inspect().status)
+
+        settings.values[LedKey.GAME_SWITCH.key] = "0"
+        assertEquals(LedStatus.ACTIVE, repository.inspect().status)
+        settings.values[LedKey.GAME_SWITCH.key] = "2"
+        assertEquals(ApplyResult.Success, repository.restore())
+        assertEquals("18", value(LedKey.GAME_SWITCH))
+    }
+
+    @Test
+    fun `a game switch that was never set counts as on`() {
+        settings.values -= LedKey.GAME_SWITCH.key
+        assertEquals(ApplyResult.Success, repository.apply(LedState.Off, setOf(LedScene.GAME)))
+        assertEquals("0", value(LedKey.GAME_SWITCH))
+        assertEquals(ApplyResult.Success, repository.restore())
+        assertEquals("16", value(LedKey.GAME_SWITCH))
     }
 }

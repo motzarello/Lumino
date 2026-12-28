@@ -19,7 +19,7 @@ import rikka.shizuku.Shizuku
 
 enum class GrantResult { GRANTED, SHIZUKU_NOT_RUNNING, SHIZUKU_DENIED, FAILED }
 
-/** Uses Shizuku once to obtain WRITE_SECURE_SETTINGS. The app does not need it afterwards. */
+/** Uses Shizuku once for each permission. The app does not need it afterwards. */
 class PermissionGranter(private val context: Context) {
 
     val isGranted: Boolean
@@ -29,12 +29,17 @@ class PermissionGranter(private val context: Context) {
     val adbCommand: String
         get() = "adb shell pm grant ${context.packageName} ${Manifest.permission.WRITE_SECURE_SETTINGS}"
 
-    suspend fun grant(): GrantResult {
+    suspend fun grant(): GrantResult = grant(Manifest.permission.WRITE_SECURE_SETTINGS)
+
+    /** To know which app is in front. */
+    suspend fun grantUsageAccess(): GrantResult = grant(Manifest.permission.PACKAGE_USAGE_STATS)
+
+    private suspend fun grant(permission: String): GrantResult {
         if (!Shizuku.pingBinder() || Shizuku.isPreV11()) return GrantResult.SHIZUKU_NOT_RUNNING
         return try {
             if (!requestShizukuAccess()) return GrantResult.SHIZUKU_DENIED
-            withTimeout(SERVICE_TIMEOUT_MS) { runGrantService() }
-            if (isGranted) GrantResult.GRANTED else GrantResult.FAILED
+            withTimeout(SERVICE_TIMEOUT_MS) { runGrantService(permission) }
+            if (context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) GrantResult.GRANTED else GrantResult.FAILED
         } catch (_: TimeoutCancellationException) {
             GrantResult.FAILED
         } catch (cancelled: CancellationException) {
@@ -67,7 +72,7 @@ class PermissionGranter(private val context: Context) {
         }
     }
 
-    private suspend fun runGrantService() {
+    private suspend fun runGrantService(permission: String) {
         val args = Shizuku.UserServiceArgs(ComponentName(context.packageName, GrantService::class.java.name))
             .daemon(false)
             .processNameSuffix("grant")
@@ -87,7 +92,7 @@ class PermissionGranter(private val context: Context) {
                 Shizuku.bindUserService(args, callback)
             }
             withContext(Dispatchers.IO) {
-                IGrantService.Stub.asInterface(binder).grantWriteSecureSettings(context.packageName)
+                IGrantService.Stub.asInterface(binder).grant(context.packageName, permission)
             }
         } finally {
             connection?.let { runCatching { Shizuku.unbindUserService(args, it, true) } }

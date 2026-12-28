@@ -20,8 +20,27 @@ class ProfileRepository(private val store: DataStore<ProfileBook>) {
         store.updateData { it.without(id) }
     }
 
-    /** Null means no active profile. An id that no longer exists counts as null. */
+    /** The choice of the user. Null means no active profile. An id that no longer exists counts as null. */
     suspend fun setActive(id: String?) {
-        store.updateData { book -> book.copy(activeId = id?.takeIf { wanted -> book.profiles.any { it.id == wanted } }) }
+        store.updateData { book -> book.existing(id).let { book.copy(activeId = it, mainId = it) } }
     }
+
+    /** What an app shows by itself: the choice of the user stays the same. */
+    suspend fun setShown(id: String?) {
+        store.updateData { book -> book.copy(activeId = book.existing(id)) }
+    }
+
+    /** Null removes the link. */
+    suspend fun setLink(packageName: String, id: String?) {
+        store.updateData { book ->
+            val existing = book.existing(id)
+            book.copy(links = if (existing == null) book.links - packageName else book.links + (packageName to existing))
+        }
+    }
+
+    suspend fun setAutomation(on: Boolean) {
+        store.updateData { it.copy(automationOn = on) }
+    }
+
+    private fun ProfileBook.existing(id: String?) = id?.takeIf { wanted -> profiles.any { it.id == wanted } }
 }

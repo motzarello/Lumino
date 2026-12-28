@@ -53,8 +53,8 @@ enum class LedEffect(val code: String) {
     STROBE("00a"),
     MECHA("00c");
 
-    /** Multicolor codes were tried only with steady light. */
-    val colors: List<LedColor> get() = LedColor.entries.filter { this == STEADY || !it.isMulti }
+    /** Every color, except that the firmware has no flow for the trail from the third multicolor on. */
+    val colors: List<LedColor> get() = LedColor.entries.filter { this != FLOW || it <= LedColor.MULTI_2 }
 }
 
 /**

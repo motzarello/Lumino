@@ -2,7 +2,7 @@
 
 An Android app that changes the LEDs of the REDMAGIC Astra 2 tablet, with profiles tied to what you are doing. It also unlocks red, pink and orange: the firmware includes them, but Light Strip in Settings does not offer them.
 
-**Status:** in development (0.2.0). Profiles can be created, edited and applied on the tablet. What is left is in the [plan](docs/PLAN.md#phase-2-real-profiles).
+**Status:** in development (0.2.0). Profiles can be created, edited and applied on the tablet. Automatic switching works, but its [tests](docs/PLAN.md#phase-3-tests) are not finished.
 
 - [Development plan](docs/PLAN.md)
 - [How the tablet's LEDs work](docs/LIGHT-STRIP.md)
@@ -15,6 +15,7 @@ An Android app that changes the LEDs of the REDMAGIC Astra 2 tablet, with profil
 - Saves the original lights before the first change and restores them on request.
 - Says when something else, such as Light Strip, changed the lights.
 - Has a Quick Settings tile that shows the profile in use and opens a list to switch it. It has to be added from the edit screen of the quick settings.
+- Applies a profile when an app opens, and brings back the previous one when it is left. This needs usage access, and three settings of the tablet that keep Lumino running in the background.
 - Writes nothing if the device model or the configuration format is not the expected one.
 
 It needs neither root nor an unlocked bootloader.
@@ -84,7 +85,8 @@ Unplug the charger and turn off cooling before you start: their scenes take prec
 |---|---|
 | `led/` | Color codes, configuration changes, backup and restore. Independent of Android except for `org.json`, and covered by tests. |
 | `profiles/` | Profiles, their storage, and `ProfileManager`, which keeps them in step with the lights. Covered by tests. |
-| `data/` | Access to `Settings.Global`, backup storage, device check. |
+| `automation/` | The service that follows the app in front, and its start after a reboot or an update. |
+| `data/` | Access to `Settings.Global`, usage events, backup storage, device check. |
 | `shizuku/` | Permission grant through Shizuku. |
 | `tile/` | Quick Settings tile and the list it opens. |
 | `ui/` | Jetpack Compose screens. |

@@ -6,6 +6,9 @@
     <string name="profile_blue">Blu</string>
     <string name="profile_off">Spento</string>
     <string name="restored">Luci originali ripristinate</string>
+    <string name="restored_automation">Luci originali ripristinate. Profili automatici disattivati</string>
+    <string name="auto_channel">Profili automatici</string>
+    <string name="auto_turn_off">Disattiva</string>
     <string name="trying">Prova attiva per cinque secondi</string>
     <string name="grant_done">Permesso concesso. Shizuku non è più necessario</string>
     <string name="grant_not_running">Shizuku non è attivo</string>
