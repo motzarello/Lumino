@@ -69,8 +69,6 @@
     <string name="ui_color_multi">Multicolore %1$d</string>
     <string name="ui_strip_description">Retro del tablet: %1$s</string>
     <string name="ui_automation_title">Profili automatici</string>
-    <string name="ui_automation_text">Questa sezione consentirà di associare i profili alle app. All\'apertura di un\'app associata, il relativo profilo verrà applicato automaticamente.</string>
-    <string name="ui_automation_soon">Disponibile prossimamente</string>
     <string name="ui_auto_add">Aggiungi app</string>
     <string name="ui_auto_apps">App</string>
     <string name="ui_auto_other_apps">Altre app</string>
@@ -85,6 +83,8 @@
     <string name="ui_auto_status_setup">Completa la configurazione per attivarli</string>
     <string name="ui_auto_status_off">Non attivi</string>
     <string name="ui_auto_status_on">Attivi</string>
+    <string name="ui_auto_status_app">Attivi. In uso il profilo dell\'app aperta</string>
+    <string name="ui_auto_missing">App non più installata</string>
     <string name="ui_auto_status_empty">Attivi. Aggiungi un\'app per iniziare</string>
     <string name="ui_auto_status_paused">In pausa: luci modificate fuori da Lumino</string>
     <string name="ui_auto_others">Schermata Home e altre app</string>

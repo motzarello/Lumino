@@ -3,9 +3,16 @@ package io.github.motzarello.lumino.ui.automation
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 
-/** An installed app. [game] is what the app declares: the system may treat others as games too. */
+/** [game] is what the app declares: the system may treat others as games too. */
 @Immutable
-class AppEntry(val packageName: String, val name: String, val icon: ImageBitmap?, val game: Boolean)
+class AppEntry(
+    val packageName: String,
+    val name: String,
+    val icon: ImageBitmap?,
+    val game: Boolean,
+    /** Removed from the tablet after it was linked. */
+    val missing: Boolean = false,
+)
 
 @Immutable
 data class AppLink(val app: AppEntry, val profileId: String)
@@ -20,6 +27,8 @@ data class AutomationUi(
     val backgroundConfirmed: Boolean = false,
     /** The system closed the service while automation was on. */
     val interrupted: Boolean = false,
+    /** Shown by every app without a profile of its own. Null for the original lights. */
+    val mainId: String? = null,
     val links: List<AppLink> = emptyList(),
     /** Every app that can be linked, by name. */
     val apps: List<AppEntry> = emptyList(),

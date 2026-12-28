@@ -61,7 +61,7 @@ fun LuminoRoot(
     actions: LuminoActions,
     messages: SnackbarHostState,
     extraSettings: List<SettingsItem> = emptyList(),
-    automation: Automation? = null,
+    automation: Automation,
 ) {
     val motion = MaterialTheme.motionScheme
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {

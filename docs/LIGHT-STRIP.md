@@ -96,7 +96,8 @@ Light Strip lists Random and colors `004` to `008` for all 9 effects. It also li
 | `led_light_dazzling_enable` | Switch for Lighting mode (`COLOR`), called Light Play in the quick settings. The other scenes take precedence over it: with cooling on, the LEDs show `COOL`, then `COLOR` again |
 | `switch_main_lamp_enable` | Main switch for all lights |
 | `lighting_config_game` | Code of the game scene |
-| `nubia_db_game_keys` | Switch for the game scene. `16` when on, `0` when off. Light Strip changes it first, then `enable` in the JSON. *Tested* |
+| `nubia_db_game_keys` | One bit for each function of the games. The lights look only at bit `16`, and a key that was never set counts as on. *Read* During a game another bit turns on: `17` instead of `16`. Light Strip changes the key first, then `enable` in the JSON. *Tested* |
+| `lighting_night_mode_config_json` | Night mode, with `enable`, `startTime` and `endTime`. It was never set on the tablet used for the tests, and what it does to the LEDs has not been examined. *Read* |
 
 At boot, the service takes the game scene code from `lighting_config_game` and ignores the one in the JSON. To change it permanently, update both. *Read*
 

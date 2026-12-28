@@ -10,13 +10,21 @@
         android:name="moe.shizuku.manager.permission.API_V23"
         tools:node="remove" />
 
-    <!-- To list the apps that can be opened, with their real names and icons. -->
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
-    </queries>
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.POST_NOTIFICATIONS"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.RECEIVE_BOOT_COMPLETED"
+        tools:node="remove" />
 
     <application>
         <activity
@@ -27,6 +35,12 @@
             tools:node="remove" />
         <service
             android:name="io.github.motzarello.lumino.tile.LuminoTileService"
+            tools:node="remove" />
+        <service
+            android:name="io.github.motzarello.lumino.automation.AutomationService"
+            tools:node="remove" />
+        <receiver
+            android:name="io.github.motzarello.lumino.automation.StartReceiver"
             tools:node="remove" />
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

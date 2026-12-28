@@ -85,12 +85,11 @@ import io.github.motzarello.lumino.ui.theme.cardColor
 /**
  * Which app shows which profile.
  *
- * @param automation null until phase 3 of the plan is ready: the page only says what it will do.
  * @param adding the button of the bar was pressed. [onAdded] is called when its sheet closes.
  */
 @Composable
 fun AutomationScreen(
-    automation: Automation?,
+    automation: Automation,
     state: LuminoUiState,
     actions: LuminoActions,
     adding: Boolean,
@@ -99,7 +98,6 @@ fun AutomationScreen(
     padding: PaddingValues,
 ) {
     val title = stringResource(R.string.ui_nav_automation)
-    if (automation == null) return ComingSoonScreen(title, wide, padding)
 
     val listState = rememberLazyListState()
     val links = automation.state.links
@@ -211,11 +209,13 @@ private fun AutomationList(
                 colors = ListItemDefaults.segmentedColors(containerColor = cardColor),
                 leadingContent = { AppIcon(link.app) },
                 trailingContent = profile?.let { { ProfileBadge(it) } },
-                supportingContent = profile?.let { { Text(it.name, Modifier.padding(top = 2.dp)) } },
+                supportingContent = {
+                    Text(if (link.app.missing) stringResource(R.string.ui_auto_missing) else profile?.name.orEmpty(), Modifier.padding(top = 2.dp))
+                },
             ) { RowTitle(link.app.name) }
         }
         item(key = "others") {
-            val main = state.profiles.find { it.id == state.activeId }
+            val main = state.profiles.find { it.id == ui.mainId }
             SegmentedListItem(
                 shapes = rowShapes(ui.links.size, ui.links.size + 1),
                 modifier = moving(),
@@ -400,17 +400,9 @@ private fun BackgroundDialog(onDismiss: () -> Unit, onDone: () -> Unit) {
     )
 }
 
-@Composable
-private fun ComingSoonScreen(title: String, wide: Boolean, padding: PaddingValues) {
-    Column(Modifier.padding(padding).padding(horizontal = if (wide) 0.dp else ScreenMargin)) {
-        MainTitle(title)
-        Explanation(Modifier.weight(1f).padding(horizontal = 8.dp), soon = true)
-    }
-}
-
 /** What the page is for, while there is nothing else to show. */
 @Composable
-private fun Explanation(modifier: Modifier, soon: Boolean = false) {
+private fun Explanation(modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier.fillMaxSize(),
@@ -428,19 +420,11 @@ private fun Explanation(modifier: Modifier, soon: Boolean = false) {
             textAlign = TextAlign.Center,
         )
         Text(
-            stringResource(if (soon) R.string.ui_automation_text else R.string.ui_auto_explanation),
+            stringResource(R.string.ui_auto_explanation),
             Modifier.widthIn(max = 480.dp),
             color = colors.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
-        if (soon) {
-            Text(
-                stringResource(R.string.ui_automation_soon),
-                Modifier.background(colors.tertiaryContainer, CircleShape).padding(horizontal = 16.dp, vertical = 8.dp),
-                color = colors.onTertiaryContainer,
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
     }
 }

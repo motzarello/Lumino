@@ -2,6 +2,8 @@ package io.github.motzarello.lumino.ui
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
@@ -13,7 +15,10 @@ import androidx.lifecycle.viewModelScope
 import io.github.motzarello.lumino.BuildConfig
 import io.github.motzarello.lumino.LuminoApplication
 import io.github.motzarello.lumino.R
+import io.github.motzarello.lumino.automation.AutomationRecord
+import io.github.motzarello.lumino.automation.AutomationService
 import io.github.motzarello.lumino.data.DeviceSupport
+import io.github.motzarello.lumino.data.ForegroundApps
 import io.github.motzarello.lumino.led.ApplyResult
 import io.github.motzarello.lumino.led.LedState
 import io.github.motzarello.lumino.led.LedStatus
@@ -21,14 +26,23 @@ import io.github.motzarello.lumino.profiles.Profile
 import io.github.motzarello.lumino.profiles.ProfileBook
 import io.github.motzarello.lumino.shizuku.GrantResult
 import io.github.motzarello.lumino.shizuku.PermissionGranter
+import io.github.motzarello.lumino.ui.automation.AppEntry
+import io.github.motzarello.lumino.ui.automation.AppLink
+import io.github.motzarello.lumino.ui.automation.AutomationActions
+import io.github.motzarello.lumino.ui.automation.AutomationUi
+import io.github.motzarello.lumino.ui.automation.installedApps
 import java.io.IOException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-class MainViewModel(application: Application) : AndroidViewModel(application), LuminoActions {
+class MainViewModel(application: Application) : AndroidViewModel(application), LuminoActions, AutomationActions {
     private val manager = (application as LuminoApplication).profileManager
     private val granter = PermissionGranter(application)
     private val preferences = application.getSharedPreferences("app", Context.MODE_PRIVATE)
+    private val record = AutomationRecord(application)
+    private val foreground = ForegroundApps(application)
     private var granting = false
 
     val messages = SnackbarHostState()
@@ -40,6 +54,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application), L
     /** Changes the screens show at once, while the tablet and the disk follow. */
     private val saving = mutableMapOf<String, Profile>()
     private val deleting = mutableSetOf<String>()
+
+    /** By package. A null profile removes the link. */
+    private val linking = mutableMapOf<String, String?>()
+    private var turning: Boolean? = null
+    private var apps: List<AppEntry>? = null
 
     /** Not a flow: a saved draft has to be among the profiles in the same frame in which it stops being a draft. */
     var state by mutableStateOf(
@@ -53,6 +72,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application), L
     )
         private set
 
+    var automation by mutableStateOf(AutomationUi())
+        private set
+
     init {
         viewModelScope.launch {
             manager.refresh()
@@ -64,8 +86,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application), L
     /** Permission, lights and, from the tile, the active profile can change while the app is not in front. */
     fun refresh() {
         viewModelScope.launch {
+            if (!AutomationService.isRunning) record.checkInterruption()
             manager.refresh()
             readBook()
+            show()
+            AutomationService.startIfNeeded(getApplication())
+        }
+    }
+
+    /** Apps can be installed and removed while Lumino is not in front. */
+    fun loadApps() {
+        viewModelScope.launch {
+            apps = withContext(Dispatchers.IO) { installedApps(getApplication()) }
             show()
         }
     }
@@ -77,13 +109,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application), L
 
     override fun apply(id: String) = change { manager.apply(id) }
 
-    override fun applyAgain() {
-        book?.activeId?.let(::apply)
-    }
+    /** From the list of the tile, above another app. */
+    fun applyHere(id: String) = change { manager.applyHere(id) }
+
+    override fun applyAgain() = change { manager.applyAgain() }
 
     override fun keepCurrentLights() = change { manager.keepCurrent() }
 
-    override fun restore() = change(done = R.string.restored) { manager.restore() }
+    override fun restore() = change(done = if (automation.on) R.string.restored_automation else R.string.restored) { manager.restore() }
 
     override fun save(profile: Profile) {
         saving[profile.id] = profile
@@ -137,6 +170,60 @@ class MainViewModel(application: Application) : AndroidViewModel(application), L
         state = state.copy(onboarding = true)
     }
 
+    override fun setOn(on: Boolean) {
+        if (on && !granter.isGranted) return message(R.string.error_permission)
+        record.interrupted = false
+        turning = on
+        show()
+        viewModelScope.launch {
+            report(null) { manager.setAutomation(on) }
+            turning = null
+            show()
+            AutomationService.startIfNeeded(getApplication())
+        }
+    }
+
+    /** With Shizuku there is nothing else to do. Without it, the user grants it in the settings. */
+    override fun grantUsageAccess() {
+        if (granting) return
+        granting = true
+        viewModelScope.launch {
+            val result = granter.grantUsageAccess()
+            granting = false
+            show()
+            if (result != GrantResult.GRANTED) openUsageAccess()
+        }
+    }
+
+    private fun openUsageAccess() {
+        val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        getApplication<Application>().startActivity(intent)
+    }
+
+    override fun confirmBackground() {
+        record.backgroundConfirmed = true
+        record.interrupted = false
+        show()
+    }
+
+    override fun link(app: AppEntry, profileId: String) = setLink(app.packageName, profileId)
+
+    override fun unlink(packageName: String) = setLink(packageName, null)
+
+    private fun setLink(packageName: String, profileId: String?) {
+        linking[packageName] = profileId
+        show()
+        viewModelScope.launch {
+            report(null) {
+                manager.setLink(packageName, profileId)
+                ApplyResult.Success
+            }
+            if (linking[packageName] == profileId) linking -= packageName
+            show()
+            AutomationService.startIfNeeded(getApplication())
+        }
+    }
+
     private fun change(@StringRes done: Int? = null, action: suspend () -> ApplyResult) {
         viewModelScope.launch {
             report(done, action)
@@ -181,6 +268,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application), L
                 !lights.on -> R.string.lights_off
                 else -> null
             },
+        )
+        showAutomation()
+    }
+
+    private fun showAutomation() {
+        val links = book?.links.orEmpty().toMutableMap()
+        for ((app, profile) in linking) if (profile == null) links -= app else links[app] = profile
+        val known = apps.orEmpty().associateBy { it.packageName }
+        automation = AutomationUi(
+            on = turning ?: (book?.automationOn == true),
+            usageAccess = foreground.allowed,
+            backgroundConfirmed = record.backgroundConfirmed,
+            interrupted = record.interrupted,
+            mainId = book?.mainId,
+            // Until the apps are read, none of them is missing.
+            links = links.filterValues { it !in deleting }.map { (app, profile) ->
+                AppLink(known[app] ?: AppEntry(app, app, icon = null, game = false, missing = apps != null), profile)
+            },
+            apps = apps.orEmpty(),
         )
     }
 

@@ -37,6 +37,10 @@ class ProfileSerializer(override val defaultValue: ProfileBook) : Serializer<Pro
     private fun encode(book: ProfileBook): JSONObject = JSONObject()
         .put("version", VERSION)
         .put("active", book.activeId ?: JSONObject.NULL)
+        .put("main", book.mainId ?: JSONObject.NULL)
+        .put("automation", book.automationOn)
+        // An array, because the order matters.
+        .put("links", JSONArray(book.links.map { (app, profile) -> JSONObject().put("app", app).put("profile", profile) }))
         .put("profiles", JSONArray(book.profiles.map(::encode)))
 
     private fun encode(profile: Profile): JSONObject = JSONObject()
@@ -56,13 +60,23 @@ class ProfileSerializer(override val defaultValue: ProfileBook) : Serializer<Pro
 
     private fun decode(json: JSONObject): ProfileBook {
         val version = json.getInt("version")
-        require(version == VERSION) { "Unknown version $version" }
+        require(version in 1..VERSION) { "Unknown version $version" }
         val profiles = json.getJSONArray("profiles")
-        return ProfileBook(
+        val book = ProfileBook(
             profiles = List(profiles.length()) { decodeProfile(profiles.getJSONObject(it)) },
-            activeId = if (json.get("active") == JSONObject.NULL) null else json.getString("active"),
+            activeId = json.id("active"),
+        )
+        // Version 1 had no automation: the active profile was always the choice of the user.
+        if (version == 1) return book
+        val links = json.getJSONArray("links")
+        return book.copy(
+            mainId = json.id("main"),
+            links = List(links.length()) { links.getJSONObject(it) }.associate { it.getString("app") to it.getString("profile") },
+            automationOn = json.getBoolean("automation"),
         )
     }
+
+    private fun JSONObject.id(key: String): String? = if (get(key) == JSONObject.NULL) null else getString(key)
 
     private fun decodeProfile(json: JSONObject): Profile {
         val scenes = json.getJSONArray("scenes")
@@ -83,6 +97,6 @@ class ProfileSerializer(override val defaultValue: ProfileBook) : Serializer<Pro
     )
 
     private companion object {
-        const val VERSION = 1
+        const val VERSION = 2
     }
 }

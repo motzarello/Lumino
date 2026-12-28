@@ -191,7 +191,7 @@ fun LuminoApp(
     actions: LuminoActions,
     messages: SnackbarHostState,
     extraSettings: List<SettingsItem> = emptyList(),
-    automation: Automation? = null,
+    automation: Automation,
 ) {
     val navigation = rememberSaveable(saver = Navigation.Saver) { Navigation() }
     val listState = rememberLazyListState()
@@ -254,7 +254,7 @@ private fun ProfilePage(
     onBack: (() -> Unit)?,
     onDelete: () -> Unit,
     padding: PaddingValues,
-    automation: Automation?,
+    automation: Automation,
     modifier: Modifier = Modifier,
 ) {
     val draft = navigation.draft
@@ -285,7 +285,7 @@ private fun ProfilePage(
         },
         padding = padding,
         modifier = modifier,
-        linkedApps = automation?.state?.links.orEmpty().filter { it.profileId == profile.id }.map { it.app },
+        linkedApps = automation.state.links.filter { it.profileId == profile.id }.map { it.app },
     )
 }
 
@@ -298,7 +298,7 @@ private fun WideApp(
     insets: PaddingValues,
     create: () -> Unit,
     extraSettings: List<SettingsItem>,
-    automation: Automation?,
+    automation: Automation,
 ) {
     LaunchedEffect(navigation.leaving) {
         navigation.leaving?.let {
@@ -391,7 +391,7 @@ private fun NarrowApp(
     insets: PaddingValues,
     create: () -> Unit,
     extraSettings: List<SettingsItem>,
-    automation: Automation?,
+    automation: Automation,
 ) {
     val target = navigation.selected.takeIf { id -> navigation.open && (id == navigation.draft?.id || state.profiles.any { it.id == id }) }
     val seekable = remember { SeekableTransitionState(target) }
@@ -469,7 +469,7 @@ private fun MainScreen(
     insets: PaddingValues,
     create: () -> Unit,
     extraSettings: List<SettingsItem>,
-    automation: Automation?,
+    automation: Automation,
 ) {
     val padding = PaddingValues(
         top = insets.calculateTopPadding(),
@@ -512,7 +512,7 @@ private fun MainScreen(
 
 @Composable
 private fun Automations(
-    automation: Automation?,
+    automation: Automation,
     state: LuminoUiState,
     actions: LuminoActions,
     navigation: Navigation,
@@ -521,9 +521,9 @@ private fun Automations(
 ) = AutomationScreen(automation, state, actions, navigation.linking, { navigation.linking = false }, wide, padding)
 
 /** The button next to the bar adds a profile or, in the automation page, gives a profile to an app. */
-private fun hasAction(navigation: Navigation, state: LuminoUiState, automation: Automation?) = when (navigation.destination) {
+private fun hasAction(navigation: Navigation, state: LuminoUiState, automation: Automation) = when (navigation.destination) {
     Destination.PROFILES -> true
-    Destination.AUTOMATION -> automation != null && state.profiles.isNotEmpty()
+    Destination.AUTOMATION -> state.profiles.isNotEmpty()
     Destination.SETTINGS -> false
 }
 

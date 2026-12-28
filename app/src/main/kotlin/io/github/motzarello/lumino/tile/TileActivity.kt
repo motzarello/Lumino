@@ -35,6 +35,9 @@ import io.github.motzarello.lumino.R
 import io.github.motzarello.lumino.ui.LuminoActions
 import io.github.motzarello.lumino.ui.LuminoUiState
 import io.github.motzarello.lumino.ui.MainViewModel
+import io.github.motzarello.lumino.ui.automation.AutomationUi
+import io.github.motzarello.lumino.ui.common.AutoAwesome
+import io.github.motzarello.lumino.ui.common.CheckSwitch
 import io.github.motzarello.lumino.ui.common.Messages
 import io.github.motzarello.lumino.ui.common.Restore
 import io.github.motzarello.lumino.ui.common.RowIcon
@@ -51,12 +54,19 @@ import io.github.motzarello.lumino.ui.theme.cardColor
 class TileActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
 
+    /** The choice is for the app below, if it has a profile of its own. */
+    private val actions by lazy {
+        object : LuminoActions by viewModel {
+            override fun apply(id: String) = viewModel.applyHere(id)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             LuminoTheme {
-                if (!viewModel.state.loading) TileSheet(viewModel.state, viewModel, viewModel.messages, ::finish)
+                if (!viewModel.state.loading) TileSheet(viewModel.state, viewModel.automation, actions, viewModel::setOn, viewModel.messages, ::finish)
             }
         }
     }
@@ -72,7 +82,14 @@ private data class Choice(val id: String?)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TileSheet(state: LuminoUiState, actions: LuminoActions, messages: SnackbarHostState, onClose: () -> Unit) {
+private fun TileSheet(
+    state: LuminoUiState,
+    automation: AutomationUi,
+    actions: LuminoActions,
+    onAutomation: (Boolean) -> Unit,
+    messages: SnackbarHostState,
+    onClose: () -> Unit,
+) {
     val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     var choice by remember { mutableStateOf<Choice?>(null) }
     val done = choice?.let { it.id == state.activeId && !state.replaced } ?: false
@@ -117,6 +134,29 @@ private fun TileSheet(state: LuminoUiState, actions: LuminoActions, messages: Sn
                         },
                         modifier = Modifier,
                     )
+                }
+                if (automation.on || automation.ready && automation.links.isNotEmpty()) {
+                    item(key = "automation") {
+                        SegmentedListItem(
+                            checked = automation.on,
+                            onCheckedChange = onAutomation,
+                            shapes = rowShapes(0, 1),
+                            modifier = Modifier.padding(top = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            colors = ListItemDefaults.segmentedColors(containerColor = cardColor),
+                            leadingContent = { RowIcon(Icons.Rounded.AutoAwesome) },
+                            trailingContent = { CheckSwitch(automation.on) },
+                            supportingContent = {
+                                val status = when {
+                                    !automation.on -> R.string.ui_auto_status_off
+                                    state.replaced -> R.string.ui_auto_status_paused
+                                    state.activeId != automation.mainId -> R.string.ui_auto_status_app
+                                    else -> R.string.ui_auto_status_on
+                                }
+                                Text(stringResource(status), Modifier.padding(top = 2.dp))
+                            },
+                        ) { RowTitle(stringResource(R.string.ui_automation_title)) }
+                    }
                 }
                 if (state.activeId != null) {
                     item {

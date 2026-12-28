@@ -69,8 +69,6 @@
     <string name="ui_color_multi">Multicolor %1$d</string>
     <string name="ui_strip_description">Back of the tablet: %1$s</string>
     <string name="ui_automation_title">Automatic profiles</string>
-    <string name="ui_automation_text">This section will allow profiles to be associated with apps. When an associated app opens, its profile will be applied automatically.</string>
-    <string name="ui_automation_soon">Coming soon</string>
     <string name="ui_auto_add">Add app</string>
     <string name="ui_auto_apps">Apps</string>
     <string name="ui_auto_other_apps">Other apps</string>
@@ -85,6 +83,8 @@
     <string name="ui_auto_status_setup">Complete the setup below to turn it on</string>
     <string name="ui_auto_status_off">Off</string>
     <string name="ui_auto_status_on">On</string>
+    <string name="ui_auto_status_app">On. Showing the profile of the open app</string>
+    <string name="ui_auto_missing">App no longer installed</string>
     <string name="ui_auto_status_empty">On. Add an app to begin</string>
     <string name="ui_auto_status_paused">Paused: lights modified outside Lumino</string>
     <string name="ui_auto_others">Home screen and other apps</string>

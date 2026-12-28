@@ -109,7 +109,7 @@ The configuration read from the tablet has 8 scenes. `CALLS` and `GAME_HIGH` are
 
 - A covered scene gets the profile's code and is enabled. With an Off profile it is disabled.
 - `COLOR` also needs `led_light_dazzling_enable`, and `GAME` also needs `lighting_config_game`, which the system reads at boot.
-- `GAME` also has its own switch, `nubia_db_game_keys`: `16` is on, `0` is off. Lumino writes only these two values. If it finds any other, it refuses profiles that cover `GAME` and says why.
+- `GAME` also has its own switch, `nubia_db_game_keys`. It holds one bit for each function of the games, and the lights use only bit `16`. Lumino changes that bit and leaves the others as they are. If the value is not a number, it refuses profiles that cover `GAME` and says why.
 - DroidDeck counts as a game, so a profile meant for it must cover `GAME`.
 - While charging, the system keeps the color but chooses the effect. The editor says so next to `CHARGE`.
 
@@ -281,7 +281,7 @@ Chosen: usage access, reading only the new "activity resumed" events every 2 sec
 
 - A foreground service of type `specialUse`: none of the other types describes this work. It runs only with automation on and at least one link.
 - It starts from the app and after an update of Lumino. After a reboot the system may withhold it, as explained below. The restriction of Android 15 on services started at boot does not cover this type.
-- Its notification is silent and shows the app and the profile in use, with **Pause**. Without the permission for notifications the service works anyway.
+- Its notification is silent and shows the app and the profile in use, with **Turn off**. Without the permission for notifications the service works anyway.
 - **Game Space closes it when a game starts**, together with the other apps in the background, unless **Background running** is set to **Allowed** for Lumino. The page is in the system settings: Lumino, Battery usage, Battery optimization. The standard Android exemption from battery optimization is not enough.
 - **The system also withholds the start** after an update of Lumino, unless **Auto-start** and **Secondary launch**, on the same page, are Allowed.
 - **After a reboot it withholds it even with all three settings Allowed.** The service then starts when Lumino or its tile is opened, and Lumino says that automation is waiting. Before settling for this, try a persisted job.
@@ -298,7 +298,7 @@ Chosen: usage access, reading only the new "activity resumed" events every 2 sec
 
 #### Screens
 
-Everything except the tile is in the prototype, with made-up data. In the app the page still says that automation is coming.
+Everything except the tile is also in the prototype, with made-up data.
 
 - **Automation:** a main switch with its state, the setup until it is complete, the linked apps with their profiles, and a last row for the home screen and every other app, which shows the main profile. The button next to the bar adds an app. On a wide screen the profile of the selected app is at the right, with its lights; otherwise it opens in a sheet.
 - **New link:** a sheet with the installed apps, games first, and a search. Then the profile, with its lights. Only apps with a launcher icon are listed, which needs no permission to see every package.
@@ -374,6 +374,18 @@ At boot, the message was withheld one millisecond before the first log line abou
 | 10 | Restore: original lights, automation off, and they stay |
 | 11 | A profile with links is deleted: no link is left without a profile |
 | 12 | One day of use: the service is still there, and Lumino is below 1% in the battery statistics |
+
+**First results on December 28, 2026**, reading the codes written in the settings:
+
+| Test | Result |
+|---|---|
+| 1, 2, 3 | Passed. Each change took between 1.4 and 2 seconds |
+| 4 | Passed with the quick settings. Keyboard still to check |
+| 5 | Passed |
+| 6 | Passed with lights already changed in Light Strip: nothing was written until **Reapply** |
+| 7 | Failed at first: a profile that covers Games was refused while a game was open, because the key of the games changes to `17`. Fixed, still to be repeated in a game |
+| 9 | Without the settings for background activity, a game started from scratch closed Lumino, which said so and started again when opened. After an update it did not start by itself. Still to check with those settings |
+| 8, 10, 11, 12 | Still to do |
 
 **Done when** all these tests pass.
 

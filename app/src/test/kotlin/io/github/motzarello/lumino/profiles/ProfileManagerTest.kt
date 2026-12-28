@@ -143,7 +143,7 @@ class ProfileManagerTest {
     @Test
     fun `an edit the tablet refuses is not saved`() = runBlocking {
         manager.apply("red")
-        settings.values[LedKey.GAME_SWITCH.key] = "7"
+        settings.values[LedKey.GAME_SWITCH.key] = "on"
         val result = manager.save(red.copy(scenes = setOf(LedScene.GAME)))
         assertEquals(ApplyResult.Incompatible(ConfigProblem.UNKNOWN_GAME_SWITCH), result)
         assertEquals(red, store.data.value.active)
@@ -266,5 +266,184 @@ class ProfileManagerTest {
         store.writable = false
         assertThrows(IOException::class.java) { runBlocking { manager.save(red.copy(name = "Rosso")) } }
         assertEquals(red, runBlocking { manager.book.first() }.profiles.first())
+    }
+
+    // Automation. "game" has the red profile, "player" the music one, and the other apps have none.
+
+    private fun automate(main: String? = null) = runBlocking {
+        main?.let { manager.apply(it) }
+        manager.setLink("game", "red")
+        manager.setLink("player", "music")
+        manager.setAutomation(true)
+    }
+
+    private val mainId get() = store.data.value.mainId
+
+    @Test
+    fun `an app shows its profile and leaving it brings back the main one`() = runBlocking {
+        automate(main = "off")
+        assertEquals(SwitchResult.DONE, manager.switchTo("game"))
+        assertEquals("red", activeId)
+        assertEquals("01_02002001", config(LedScene.COLOR))
+        manager.switchTo("player")
+        assertEquals("music", activeId)
+        manager.switchTo("home")
+        assertEquals("off", activeId)
+        assertEquals("off", mainId)
+        assertEquals(LedStatus.ACTIVE, status)
+    }
+
+    @Test
+    fun `without a main profile the other apps get the original lights`() = runBlocking {
+        automate()
+        manager.switchTo("game")
+        manager.switchTo("home")
+        assertNull(activeId)
+        assertEquals(original, settings.content())
+        assertEquals(LedStatus.NONE, status)
+    }
+
+    @Test
+    fun `nothing is written when the profile is already right`() = runBlocking {
+        automate(main = "red")
+        settings.onPut = { error("Nothing to write") }
+        manager.switchTo("home")
+        manager.switchTo("game")
+        manager.switchTo("other")
+        assertEquals("red", activeId)
+    }
+
+    @Test
+    fun `turned off it follows no app`() = runBlocking {
+        automate(main = "off")
+        manager.setAutomation(false)
+        settings.onPut = { error("Nothing to write") }
+        manager.switchTo("game")
+        assertEquals("off", activeId)
+    }
+
+    @Test
+    fun `turning it off inside an app brings back the main profile`() = runBlocking {
+        automate(main = "off")
+        manager.switchTo("game")
+        assertEquals(ApplyResult.Success, manager.setAutomation(false))
+        assertEquals("off", activeId)
+    }
+
+    @Test
+    fun `a choice over an app with a profile lasts until it is left`() = runBlocking {
+        automate(main = "off")
+        manager.switchTo("game")
+        manager.applyHere("music")
+        assertEquals("music", activeId)
+        assertEquals("off", mainId)
+        // The list of the tile closed, and the app is in front again.
+        manager.switchTo("game")
+        assertEquals("music", activeId)
+        manager.switchTo("home")
+        assertEquals("off", activeId)
+        manager.switchTo("game")
+        assertEquals("red", activeId)
+    }
+
+    @Test
+    fun `a choice over any other app becomes the main profile`() = runBlocking {
+        automate(main = "off")
+        manager.switchTo("home")
+        manager.applyHere("music")
+        manager.switchTo("game")
+        manager.switchTo("home")
+        assertEquals("music", activeId)
+        assertEquals("music", mainId)
+    }
+
+    @Test
+    fun `a choice made in Lumino is the main profile and the app keeps its own`() = runBlocking {
+        automate(main = "off")
+        manager.switchTo("game")
+        manager.apply("music")
+        assertEquals("music", mainId)
+        manager.switchTo("game")
+        assertEquals("red", activeId)
+        manager.switchTo("home")
+        assertEquals("music", activeId)
+    }
+
+    @Test
+    fun `lights changed outside are never replaced`() = runBlocking {
+        automate(main = "off")
+        manager.switchTo("game")
+        chooseOutside("01_02003005")
+        assertEquals(SwitchResult.WAITING, manager.switchTo("home"))
+        assertEquals("01_02003005", config(LedScene.COLOR))
+        assertEquals(LedStatus.REPLACED, status)
+
+        manager.applyAgain()
+        assertEquals("off", mainId)
+        assertEquals("01_02002001", config(LedScene.COLOR))
+        assertEquals(SwitchResult.DONE, manager.switchTo("other"))
+        assertEquals("off", activeId)
+    }
+
+    @Test
+    fun `lights kept from outside become those of the other apps`() = runBlocking {
+        automate(main = "red")
+        manager.switchTo("player")
+        chooseOutside("01_02003005")
+        manager.keepCurrent()
+        assertNull(mainId)
+        manager.switchTo("game")
+        manager.switchTo("home")
+        assertEquals("01_02003005", config(LedScene.COLOR))
+    }
+
+    @Test
+    fun `waits for the end of a trial`() = runBlocking {
+        automate(main = "off")
+        manager.tryOut(steady(LedColor.PINK))
+        assertEquals(SwitchResult.WAITING, manager.switchTo("game"))
+        assertEquals("01_02002002", config(LedScene.COLOR))
+        manager.endTrial()
+        assertEquals(SwitchResult.DONE, manager.switchTo("game"))
+        assertEquals("01_02002001", config(LedScene.COLOR))
+    }
+
+    @Test
+    fun `restoring turns automation off`() = runBlocking {
+        automate(main = "off")
+        manager.switchTo("game")
+        assertEquals(ApplyResult.Success, manager.restore())
+        assertEquals(false, store.data.value.automationOn)
+        manager.switchTo("player")
+        assertNull(activeId)
+        assertEquals(original, settings.content())
+    }
+
+    @Test
+    fun `deleting the profile of the app in front brings back the main one`() = runBlocking {
+        automate(main = "off")
+        manager.switchTo("game")
+        manager.delete("red")
+        manager.switchTo("game")
+        assertEquals("off", activeId)
+        assertEquals(mapOf("player" to "music"), store.data.value.links)
+    }
+
+    @Test
+    fun `a new link counts from the next time the app is opened`() = runBlocking {
+        automate(main = "off")
+        manager.switchTo("reader")
+        manager.setLink("reader", "music")
+        assertEquals("off", activeId)
+        manager.switchTo("reader")
+        assertEquals("music", activeId)
+    }
+
+    @Test
+    fun `a refused switch leaves the profile in use as it was`() = runBlocking {
+        automate(main = "off")
+        settings.writeAllowed = false
+        assertEquals(SwitchResult.DONE, manager.switchTo("game"))
+        assertEquals("off", activeId)
     }
 }

@@ -185,7 +185,9 @@ class LedRepository(
         after: Map<LedScene, Override>,
     ): ApplyResult {
         val values = targets.mapValues { it.value.value }
-        val keys = targets.values.flatMap { it.keys.entries }.associate { it.key.key to it.value }
+        val keys = targets.values.flatMap { it.keys.entries }.associate { (key, value) ->
+            key.key to if (key == LedKey.GAME_SWITCH) withGameBit(read(key.key), value) else value
+        }
         val updated = SceneConfig.update(json, values)
         val previousKeys = keys.mapValues { read(it.key) }
 
@@ -226,8 +228,20 @@ class LedRepository(
 
     private fun readStates(json: String?, scenes: Set<LedScene>): Map<LedScene, SceneState> =
         SceneConfig.read(json, scenes).mapValues { (scene, value) ->
-            SceneState(value, scene.keys.associateWith { read(it.key) })
+            SceneState(value, scene.keys.associateWith { if (it == LedKey.GAME_SWITCH) gameBit(read(it.key)) else read(it.key) })
         }
+
+    /** The key holds one bit for each function of the games, and they change during a game: only this one is about the lights. For the system, a key that was never set means on. */
+    private fun gameBit(value: String?): String {
+        if (value == null) return GAME_ON
+        return value.toIntOrNull()?.let { if (it and GAME_BIT != 0) GAME_ON else OFF } ?: value
+    }
+
+    /** [value] of the lights, with the other functions as they are now. */
+    private fun withGameBit(current: String?, value: String?): String? {
+        val others = current?.toIntOrNull()?.and(GAME_BIT.inv()) ?: 0
+        return value?.toIntOrNull()?.let { "${others or (it and GAME_BIT)}" } ?: value
+    }
 
     private fun read(key: String): String? = try {
         settings.get(key)
@@ -251,6 +265,7 @@ class LedRepository(
         const val KEY_MAIN_SWITCH = "switch_main_lamp_enable"
         private const val ON = "1"
         private const val OFF = "0"
-        private const val GAME_ON = "16"
+        private const val GAME_BIT = 16
+        private const val GAME_ON = "$GAME_BIT"
     }
 }

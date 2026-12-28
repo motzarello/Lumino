@@ -1,8 +1,6 @@
 package io.github.motzarello.lumino.prototype
 
 import android.app.Application
-import android.content.Intent
-import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -14,8 +12,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.motzarello.lumino.R
@@ -34,12 +30,12 @@ import io.github.motzarello.lumino.ui.automation.AppLink
 import io.github.motzarello.lumino.ui.automation.Automation
 import io.github.motzarello.lumino.ui.automation.AutomationActions
 import io.github.motzarello.lumino.ui.automation.AutomationUi
+import io.github.motzarello.lumino.ui.automation.installedApps
 import io.github.motzarello.lumino.ui.common.Science
 import io.github.motzarello.lumino.ui.led.BackStyle
 import io.github.motzarello.lumino.ui.led.backStyle
 import io.github.motzarello.lumino.ui.settings.SettingsItem
 import io.github.motzarello.lumino.ui.theme.LuminoTheme
-import java.text.Collator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -52,7 +48,7 @@ class PrototypeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            LuminoTheme { LuminoRoot(model.state, model, model.messages, model.extraSettings, Automation(model.automation, model)) }
+            LuminoTheme { LuminoRoot(model.state, model, model.messages, model.extraSettings, Automation(model.automation.copy(mainId = model.state.activeId), model)) }
         }
     }
 }
@@ -79,28 +75,7 @@ class PrototypeModel(application: Application) : AndroidViewModel(application), 
         private set
 
     init {
-        viewModelScope.launch { automation = automation.copy(apps = withContext(Dispatchers.IO) { installedApps() }) }
-    }
-
-    /** The real apps of the tablet: only their names and icons are read, to fill the list. */
-    private fun installedApps(): List<AppEntry> {
-        val manager = getApplication<Application>().packageManager
-        val size = (48 * getApplication<Application>().resources.displayMetrics.density).toInt()
-        val launchable = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val names = Collator.getInstance()
-        return manager.queryIntentActivities(launchable, 0)
-            .map { it.activityInfo }
-            .distinctBy { it.packageName }
-            .filterNot { it.packageName.startsWith("io.github.motzarello.lumino") }
-            .map {
-                AppEntry(
-                    packageName = it.packageName,
-                    name = it.applicationInfo.loadLabel(manager).toString(),
-                    icon = it.loadIcon(manager).toBitmap(size, size).asImageBitmap(),
-                    game = it.applicationInfo.category == ApplicationInfo.CATEGORY_GAME,
-                )
-            }
-            .sortedWith { a, b -> names.compare(a.name, b.name) }
+        viewModelScope.launch { automation = automation.copy(apps = withContext(Dispatchers.IO) { installedApps(application) }) }
     }
 
     /** Read again each time, in the current language. */

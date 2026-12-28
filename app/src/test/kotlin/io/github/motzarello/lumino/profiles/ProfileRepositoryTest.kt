@@ -153,12 +153,49 @@ class ProfileRepositoryTest {
     }
 
     @Test
+    fun `reads the format of version 2`() {
+        file.writeText(VERSION_2)
+        val links = mapOf("com.example.game" to "games", "com.example.book" to "off")
+        assertEquals(ProfileBook(listOf(games, off), "games", "off", links, automationOn = true), saved())
+        assertEquals(listOf("com.example.game", "com.example.book"), saved().links.keys.toList())
+    }
+
+    @Test
+    fun `keeps links and automation across restarts`() {
+        session {
+            it.setActive("off")
+            it.setShown("red")
+            it.setLink("com.example.game", "red")
+            it.setLink("com.example.book", "off")
+            it.setLink("com.example.game", "off")
+            it.setLink("com.example.book", null)
+            it.setLink("com.example.music", "gone")
+            it.setAutomation(true)
+        }
+        assertEquals(ProfileBook(listOf(red, off), "red", "off", mapOf("com.example.game" to "off"), true), saved())
+    }
+
+    @Test
+    fun `deleting a profile removes its links and nothing else`() {
+        session {
+            it.setActive("off")
+            it.setLink("com.example.game", "red")
+            it.setLink("com.example.book", "off")
+            it.delete("red")
+        }
+        assertEquals(ProfileBook(listOf(off), "off", "off", mapOf("com.example.book" to "off")), saved())
+    }
+
+    @Test
     fun `refuses data it cannot read and leaves the file as it is`() {
         val unreadable = listOf(
             "",
             "{",
             "{}",
             VERSION_1.replace("\"version\": 1", "\"version\": 2"),
+            VERSION_2.replace("\"version\": 2", "\"version\": 3"),
+            VERSION_2.replace("\"main\": \"off\"", "\"main\": \"gone\""),
+            VERSION_2.replace("\"profile\": \"games\"", "\"profile\": \"gone\""),
             VERSION_1.replace("ORANGE", "GOLD"),
             VERSION_1.replace("ORANGE", "MULTI_1"),
             VERSION_1.replace("\"SOUND\"", "\"COLOR\""),
@@ -183,6 +220,28 @@ class ProfileRepositoryTest {
     }
 
     private companion object {
+        val VERSION_2 = """
+            {
+              "version": 2,
+              "active": "games",
+              "main": "off",
+              "automation": true,
+              "links": [
+                { "app": "com.example.game", "profile": "games" },
+                { "app": "com.example.book", "profile": "off" }
+              ],
+              "profiles": [
+                {
+                  "id": "games",
+                  "name": "Games \"déjà vu\" 🎮",
+                  "look": { "zone": "TRAIL", "effect": "WAVE", "color": "ORANGE" },
+                  "scenes": ["GAME", "SOUND"]
+                },
+                { "id": "off", "name": "Off", "look": null, "scenes": [] }
+              ]
+            }
+        """.trimIndent()
+
         val VERSION_1 = """
             {
               "version": 1,
