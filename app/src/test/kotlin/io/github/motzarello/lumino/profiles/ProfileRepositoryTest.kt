@@ -49,7 +49,7 @@ class ProfileRepositoryTest {
     private val off = Profile("off", "Off", LedState.Off)
     private val games = Profile(
         id = "games",
-        name = "Giochi \"retrò\" 🎮",
+        name = "Games \"déjà vu\" 🎮",
         look = LedState.On(LedCode(LedZone.TRAIL, LedEffect.WAVE, LedColor.ORANGE)),
         scenes = setOf(LedScene.GAME, LedScene.SOUND),
     )
@@ -190,7 +190,7 @@ class ProfileRepositoryTest {
               "profiles": [
                 {
                   "id": "games",
-                  "name": "Giochi \"retrò\" 🎮",
+                  "name": "Games \"déjà vu\" 🎮",
                   "look": { "zone": "TRAIL", "effect": "WAVE", "color": "ORANGE" },
                   "scenes": ["GAME", "SOUND"]
                 },
