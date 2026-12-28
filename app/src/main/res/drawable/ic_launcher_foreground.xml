@@ -1,12 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  An L made of two empty bars with round ends, like the rings of the LEDs on the back of the tablet.
+  Also the monochrome icon: there only the shape counts, and the system colors it with the theme.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:pathData="M36,68 C36,50 50,58 54,54 C58,50 72,58 72,40"
-        android:strokeWidth="7"
-        android:strokeColor="#FF4B3E"
-        android:strokeLineCap="round" />
+    <!-- Centered, with room around it whatever the shape of the icon. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.76"
+        android:scaleY="0.76"
+        android:translateX="-1.6">
+        <path
+            android:pathData="M33.95,34.5 a4.55,4.55 0,0 1,9.1 0 v39 a4.55,4.55 0,0 1,-9.1 0 z"
+            android:strokeWidth="4.2"
+            android:strokeColor="#2F6BFF" />
+        <path
+            android:pathData="M53.7,68.95 h20 a4.55,4.55 0,0 1,0 9.1 h-20 a4.55,4.55 0,0 1,0 -9.1 z"
+            android:strokeWidth="4.2"
+            android:strokeColor="#2F6BFF" />
+    </group>
 </vector>
