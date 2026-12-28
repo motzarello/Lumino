@@ -79,7 +79,7 @@ Later checks showed that the Lighting mode screen saves its own colors for every
 
 ### Phase 2: real profiles
 
-Status: steps 1 to 4 complete. It covers profiles created by the user, the system scenes they apply to, and a Quick Settings tile. Nothing runs in the background yet.
+Status: steps 1 to 5 complete. It covers profiles created by the user, the system scenes they apply to, and a Quick Settings tile. Nothing runs in the background yet.
 
 #### Profiles
 
@@ -159,7 +159,9 @@ An interrupted write also ends up as Replaced, so it needs no separate handling.
 
 #### Tile
 
-A tap opens a short list of profiles plus Restore. The tile shows the active profile's name, or that it was replaced. Without the permission, or on an unsupported device, it opens the app.
+A tap opens a short list of profiles plus Restore, in a sheet above the current app. The sheet closes when the lights change, or stays open to say why they did not. The tile shows the active profile's name, or that it was replaced. Without the permission, or on an unsupported device, it opens the app. A long press always opens the app.
+
+The tile works only while the quick settings are open: nothing runs in the background.
 
 #### Code structure
 
@@ -192,7 +194,7 @@ Run on 28 December 2026 over Wi-Fi ADB, because with the cable connected `CHARGE
 2. ~~Several scenes, their backup and state, with tests~~ Done. Not reachable from the app until step 4.
 3. ~~Profile storage, with tests~~ Done.
 4. ~~Profile list and editor~~ Done, connected to the real lights.
-5. Quick Settings tile.
+5. ~~Quick Settings tile~~ Done.
 6. Tests on the tablet.
 
 #### Phase 2 tests
@@ -217,10 +219,11 @@ Run on 28 December 2026 with version 0.2.0, reading the settings over ADB after 
 | 1, 2 | The code is written to audio and cooling. Still to be seen with music, a game, the charger and cooling |
 | 3 | Passed: the scenes no longer covered get their original code back |
 | 4, 5 | Passed with a color written over ADB while Lumino was open. Still to be tried with Light Strip |
-| 6, 8 | Not run yet |
-| 7 | Passed |
+| 6 | Not run yet |
+| 7 | Passed, also from the tile |
+| 8 | Passed: the values change right away, also with the app killed. The LEDs themselves still have to be watched |
 
-Also passed: editing the active profile, deleting it, trying a look, leaving the app during a trial, and killing it during a trial.
+Also passed: editing the active profile, deleting it, trying a look, leaving the app during a trial, and killing it during a trial. The tile follows a change made outside while the quick settings are open, and opens the app without the permission.
 
 **Done when** all these tests pass and a profile stays visible during games, audio, charging and cooling, if the user chose so.
 

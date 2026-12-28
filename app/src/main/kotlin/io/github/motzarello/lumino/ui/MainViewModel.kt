@@ -61,10 +61,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application), L
         }
     }
 
-    /** Permission and lights can change while the app is not in front. */
+    /** Permission, lights and, from the tile, the active profile can change while the app is not in front. */
     fun refresh() {
         viewModelScope.launch {
             manager.refresh()
+            readBook()
             show()
         }
     }

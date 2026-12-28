@@ -23,4 +23,8 @@
     <string name="problem_game_switch">L\'interruttore delle luci dei giochi ha un valore sconosciuto: i profili non possono coprire i giochi.</string>
     <string name="problem_backup">Le luci originali salvate non sono leggibili. Lumino non modificherà nulla.</string>
     <string name="problem_malformed">Le impostazioni delle luci non hanno il formato previsto. Lumino non modificherà nulla.</string>
+    <string name="tile_none">Non attivo</string>
+    <string name="tile_replaced">Modificate</string>
+    <string name="tile_setup">Configurare</string>
+    <string name="tile_problem">Verificare</string>
 </resources>

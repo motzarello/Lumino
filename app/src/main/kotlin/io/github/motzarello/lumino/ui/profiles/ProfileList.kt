@@ -144,7 +144,7 @@ fun ProfileList(
 }
 
 @Composable
-private fun ProfileRow(
+fun ProfileRow(
     profile: Profile,
     selected: Boolean,
     active: Boolean,
@@ -214,7 +214,7 @@ private fun ActiveLabel() {
 }
 
 @Composable
-private fun NoticeCard(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) = Card(
+fun NoticeCard(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) = Card(
     modifier.fillMaxWidth().padding(bottom = 16.dp),
     shape = MaterialTheme.shapes.extraLarge,
     colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer),

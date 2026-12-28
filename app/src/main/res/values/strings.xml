@@ -24,4 +24,9 @@
     <string name="problem_game_switch">The switch of the game lights has an unknown value: profiles cannot cover games.</string>
     <string name="problem_backup">The saved original lights cannot be read. Lumino will not change anything.</string>
     <string name="problem_malformed">The light settings are not in the expected format. Lumino will not change anything.</string>
+    <!-- Under the name of the tile: longer than about 11 letters, it scrolls. -->
+    <string name="tile_none">Not active</string>
+    <string name="tile_replaced">Changed</string>
+    <string name="tile_setup">Set up</string>
+    <string name="tile_problem">To check</string>
 </resources>

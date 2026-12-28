@@ -14,6 +14,12 @@
         <activity
             android:name="io.github.motzarello.lumino.ui.MainActivity"
             tools:node="remove" />
+        <activity
+            android:name="io.github.motzarello.lumino.tile.TileActivity"
+            tools:node="remove" />
+        <service
+            android:name="io.github.motzarello.lumino.tile.LuminoTileService"
+            tools:node="remove" />
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"

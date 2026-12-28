@@ -14,6 +14,7 @@ An Android app that changes the LEDs of the REDMAGIC Astra 2 tablet, with profil
 - Shows a profile on the LEDs for five seconds, then puts back what was there.
 - Saves the original lights before the first change and restores them on request.
 - Says when something else, such as Light Strip, changed the lights.
+- Has a Quick Settings tile that shows the profile in use and opens a list to switch it. It has to be added from the edit screen of the quick settings.
 - Writes nothing if the device model or the configuration format is not the expected one.
 
 It needs neither root nor an unlocked bootloader.
@@ -65,6 +66,7 @@ Unplug the charger and turn off cooling before you start: their scenes take prec
 | `profiles/` | Profiles, their storage, and `ProfileManager`, which keeps them in step with the lights. Covered by tests. |
 | `data/` | Access to `Settings.Global`, backup storage, device check. |
 | `shizuku/` | Permission grant through Shizuku. |
+| `tile/` | Quick Settings tile and the list it opens. |
 | `ui/` | Jetpack Compose screens. |
 
 This is an unofficial project, not affiliated with REDMAGIC, nubia or ZTE.
