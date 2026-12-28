@@ -1,30 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="device_unsupported">Lumino funziona solo sul REDMAGIC Astra 2. Su altri modelli gli stessi codici accendono colori diversi.</string>
-    <string name="permission_title">Autorizza l\'accesso alle luci</string>
-    <string name="permission_text">Lumino deve poter modificare le impostazioni di sistema. Shizuku concede il permesso una volta sola, poi puoi arrestarlo.</string>
-    <string name="permission_grant">Autorizza con Shizuku</string>
-    <string name="permission_adb">In alternativa, esegui questo comando da un computer e torna qui:</string>
-    <string name="lights_off">Le luci sono disattivate nelle Impostazioni, alla voce Light Strip. Attivale per vedere i profili.</string>
-    <string name="profiles_title">Profili</string>
+    <string name="lights_off">Le luci sono disattivate nelle impostazioni del tablet, alla voce Light Strip. I profili sono visibili solo quando sono attive.</string>
     <string name="profile_red">Rosso</string>
     <string name="profile_blue">Blu</string>
     <string name="profile_off">Spento</string>
-    <string name="profiles_note">Durante ricarica, gioco, riproduzione audio e raffreddamento, il sistema usa i colori di quegli scenari.</string>
-    <string name="restore">Ripristina il colore originale</string>
-    <string name="applied">Profilo applicato.</string>
-    <string name="restored">Colore originale ripristinato.</string>
-    <string name="grant_done">Permesso concesso. Puoi arrestare Shizuku.</string>
-    <string name="grant_not_running">Shizuku non è attivo. Avvialo e riprova.</string>
-    <string name="grant_denied">Shizuku ha negato l\'accesso. Autorizza Lumino nell\'app Shizuku e riprova.</string>
-    <string name="grant_failed">Il permesso non è stato concesso. Prova con il comando da computer.</string>
-    <string name="error_permission">Manca il permesso. Autorizza di nuovo l\'accesso.</string>
-    <string name="error_write">Il sistema non ha accettato la modifica. È rimasto il colore precedente.</string>
-    <string name="error_no_backup">Non c\'è un colore originale da ripristinare.</string>
-    <string name="problem_missing">Light Strip non ha ancora impostazioni salvate. Aprila dalle Impostazioni, scegli un colore e torna qui.</string>
-    <string name="problem_version">Un aggiornamento di sistema ha cambiato il modo in cui vengono salvate le luci. Lumino va aggiornato e non modificherà nulla.</string>
+    <string name="restored">Luci originali ripristinate</string>
+    <string name="trying">In prova per cinque secondi</string>
+    <string name="grant_done">Permesso concesso. Shizuku si può arrestare</string>
+    <string name="grant_not_running">Shizuku non è attivo</string>
+    <string name="grant_denied">Accesso negato. Lumino va autorizzato nell\'app Shizuku</string>
+    <string name="grant_failed">Permesso non concesso. In alternativa si può usare un computer</string>
+    <string name="grant_not_yet">Il permesso non è ancora stato concesso</string>
+    <string name="error_permission">Manca il permesso per cambiare le luci</string>
+    <string name="error_write">Il sistema non ha accettato la modifica. Le luci sono rimaste come prima</string>
+    <string name="error_no_backup">Le luci sono già quelle originali</string>
+    <string name="error_storage">Impossibile salvare i profili</string>
+    <string name="problem_profiles">I profili salvati non sono leggibili. Lumino non li sostituirà.</string>
+    <string name="problem_missing">Light Strip non ha ancora impostazioni salvate. Va aperta una volta dalle impostazioni del tablet, scegliendo un colore.</string>
+    <string name="problem_version">Un aggiornamento di sistema ha cambiato il modo in cui vengono salvate le luci. Lumino non modificherà nulla finché non sarà aggiornato.</string>
     <string name="problem_read_denied">Il sistema non permette a Lumino di leggere le impostazioni delle luci.</string>
-    <string name="problem_game_switch">L\'interruttore delle luci dei giochi ha un valore sconosciuto. Scegli un profilo che non copra i giochi.</string>
-    <string name="problem_backup">I colori originali salvati non sono leggibili. Lumino non modificherà nulla.</string>
+    <string name="problem_game_switch">L\'interruttore delle luci dei giochi ha un valore sconosciuto: i profili non possono coprire i giochi.</string>
+    <string name="problem_backup">Le luci originali salvate non sono leggibili. Lumino non modificherà nulla.</string>
     <string name="problem_malformed">Le impostazioni delle luci non hanno il formato previsto. Lumino non modificherà nulla.</string>
 </resources>

@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +59,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import io.github.motzarello.lumino.R
 import io.github.motzarello.lumino.led.LedCode
 import io.github.motzarello.lumino.led.LedColor
@@ -72,8 +74,10 @@ import io.github.motzarello.lumino.ui.common.ConnectedGroup
 import io.github.motzarello.lumino.ui.common.ContentCopy
 import io.github.motzarello.lumino.ui.common.GroupOption
 import io.github.motzarello.lumino.ui.common.HeroButton
+import io.github.motzarello.lumino.ui.common.Messages
 import io.github.motzarello.lumino.ui.common.RowIcon
 import io.github.motzarello.lumino.ui.common.withTap
+import io.github.motzarello.lumino.ui.freeName
 import io.github.motzarello.lumino.ui.led.LedStrip
 import io.github.motzarello.lumino.ui.profiles.label
 import io.github.motzarello.lumino.ui.profiles.summary
@@ -99,7 +103,7 @@ private val firstColors = listOf(LedColor.RED, LedColor.PINK, LedColor.ORANGE, L
 
 /** The LEDs stay on top and change with each step. */
 @Composable
-fun OnboardingScreen(state: LuminoUiState, actions: LuminoActions) {
+fun OnboardingScreen(state: LuminoUiState, actions: LuminoActions, messages: SnackbarHostState) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     var color by rememberSaveable { mutableStateOf(LedColor.RED) }
     var computer by rememberSaveable { mutableStateOf(false) }
@@ -110,71 +114,76 @@ fun OnboardingScreen(state: LuminoUiState, actions: LuminoActions) {
     BackHandler(enabled = step > 0) { step-- }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            Modifier.padding(WindowInsets.safeDrawing.asPaddingValues()).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            LedStrip(
-                look = look,
-                description = stringResource(R.string.ui_strip_description, look.summary()),
-                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge),
-            )
-            AnimatedContent(
-                targetState = step,
-                modifier = Modifier.weight(1f),
-                transitionSpec = { slideAndFade(targetState > initialState) using null },
-                label = "step",
-            ) { shown ->
-                Step(
-                    title = stringResource(titles[shown]),
-                    text = stringResource(texts[shown]),
-                    choice = when (shown) {
-                        PERMISSION -> { { Permission(state, computer) { computer = it } } }
-                        FIRST_PROFILE -> {
-                            {
-                                ConnectedGroup(
-                                    firstColors.map { item -> GroupOption(item.label(), item == color) { color = item } },
-                                    container = cardColor,
-                                )
+        // Above the progress and the buttons.
+        Box(contentAlignment = Alignment.BottomCenter) {
+            Messages(messages, Modifier.zIndex(1f).padding(WindowInsets.safeDrawing.asPaddingValues()).padding(bottom = 120.dp))
+            Column(
+                Modifier.padding(WindowInsets.safeDrawing.asPaddingValues()).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                LedStrip(
+                    look = look,
+                    description = stringResource(R.string.ui_strip_description, look.summary()),
+                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraLarge),
+                )
+                AnimatedContent(
+                    targetState = step,
+                    modifier = Modifier.weight(1f),
+                    transitionSpec = { slideAndFade(targetState > initialState) using null },
+                    label = "step",
+                ) { shown ->
+                    Step(
+                        title = stringResource(titles[shown]),
+                        text = stringResource(texts[shown]),
+                        choice = when (shown) {
+                            PERMISSION -> { { Permission(state, computer) { computer = it } } }
+                            FIRST_PROFILE -> {
+                                {
+                                    ConnectedGroup(
+                                        firstColors.map { item -> GroupOption(item.label(), item == color) { color = item } },
+                                        container = cardColor,
+                                    )
+                                }
                             }
-                        }
-                        else -> null
-                    },
-                )
-            }
-            Progress(step)
-            // Every button has its place and keeps it: only what they show changes, or nothing would be still.
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BackButton(visible = step > 0) { step-- }
-                Spacer(Modifier.weight(1f))
-                Secondary(
-                    when {
-                        asking -> R.string.ui_intro_later
-                        step == FIRST_PROFILE -> R.string.ui_intro_skip
-                        else -> null
-                    },
-                ) { if (it == R.string.ui_intro_skip) actions.finishOnboarding(null) else step++ }
-                HeroButton(
-                    text = stringResource(
-                        when {
-                            step == 0 -> R.string.ui_intro_start
-                            asking && computer -> R.string.ui_intro_check
-                            asking -> R.string.ui_intro_allow
-                            step == FIRST_PROFILE && state.permissionGranted -> R.string.ui_apply
-                            step == FIRST_PROFILE -> R.string.ui_save
-                            else -> R.string.ui_intro_next
+                            else -> null
                         },
-                    ),
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    )
+                }
+                Progress(step)
+                // Every button has its place and keeps it: only what they show changes, or nothing would be still.
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BackButton(visible = step > 0) { step-- }
+                    Spacer(Modifier.weight(1f))
+                    Secondary(
                         when {
-                            asking -> actions.grantPermission()
-                            step == FIRST_PROFILE -> actions.finishOnboarding(Profile(Profile.newId(), firstName, look))
-                            else -> step++
-                        }
-                    },
-                    modifier = Modifier.widthIn(min = 176.dp),
-                )
+                            asking -> R.string.ui_intro_later
+                            step == FIRST_PROFILE -> R.string.ui_intro_skip
+                            else -> null
+                        },
+                    ) { if (it == R.string.ui_intro_skip) actions.finishOnboarding(null) else step++ }
+                    HeroButton(
+                        text = stringResource(
+                            when {
+                                step == 0 -> R.string.ui_intro_start
+                                asking && computer -> R.string.ui_intro_check
+                                asking -> R.string.ui_intro_allow
+                                step == FIRST_PROFILE && state.permissionGranted -> R.string.ui_apply
+                                step == FIRST_PROFILE -> R.string.ui_save
+                                else -> R.string.ui_intro_next
+                            },
+                        ),
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            when {
+                                asking && computer -> actions.checkPermission()
+                                asking -> actions.grantPermission()
+                                step == FIRST_PROFILE -> actions.finishOnboarding(Profile(Profile.newId(), freeName(firstName, state.profiles), look))
+                                else -> step++
+                            }
+                        },
+                        modifier = Modifier.widthIn(min = 176.dp),
+                    )
+                }
             }
         }
     }

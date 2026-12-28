@@ -16,11 +16,18 @@ android {
         // Only supported device: REDMAGIC Astra 2, which ships with Android 16.
         minSdk = 36
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Until there is a stable key: enough to try the app at full speed, not to distribute it.
+            signingConfig = signingConfigs.getByName("debug")
+        }
         // The screens with made-up data, installed next to the app: "Lumino anteprima".
         create("prototype") {
             initWith(getByName("debug"))

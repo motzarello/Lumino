@@ -7,9 +7,9 @@ import io.github.motzarello.lumino.led.Override
 import io.github.motzarello.lumino.led.OverrideJson
 import io.github.motzarello.lumino.led.OverrideStore
 
-/** Does not read the backup of version 0.1.0: restore the lights before updating from it. */
-class PreferencesOverrideStore(context: Context) : OverrideStore {
-    private val preferences = context.getSharedPreferences("overrides", Context.MODE_PRIVATE)
+/** @param name of the file. Each store needs its own. */
+class PreferencesOverrideStore(context: Context, name: String) : OverrideStore {
+    private val preferences = context.getSharedPreferences(name, Context.MODE_PRIVATE)
 
     override fun load(): Map<LedScene, Override> =
         preferences.getString(OVERRIDES, null)?.let(OverrideJson::decode).orEmpty()

@@ -284,10 +284,6 @@ private fun ProfilePage(
     )
 }
 
-/** The [name], with a number when another profile has it already. */
-private fun freeName(name: String, profiles: List<Profile>): String =
-    generateSequence(1) { it + 1 }.map { if (it == 1) name else "$name $it" }.first { new -> profiles.none { it.name == new } }
-
 @Composable
 private fun WideApp(
     state: LuminoUiState,

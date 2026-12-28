@@ -1,97 +1,193 @@
 package io.github.motzarello.lumino.ui
 
 import android.app.Application
+import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.motzarello.lumino.data.AndroidGlobalSettings
+import io.github.motzarello.lumino.BuildConfig
+import io.github.motzarello.lumino.LuminoApplication
+import io.github.motzarello.lumino.R
 import io.github.motzarello.lumino.data.DeviceSupport
-import io.github.motzarello.lumino.data.PreferencesOverrideStore
 import io.github.motzarello.lumino.led.ApplyResult
-import io.github.motzarello.lumino.led.ConfigException
-import io.github.motzarello.lumino.led.ConfigProblem
-import io.github.motzarello.lumino.led.LedRepository
-import io.github.motzarello.lumino.led.LedSnapshot
-import io.github.motzarello.lumino.led.DemoProfile
+import io.github.motzarello.lumino.led.LedState
+import io.github.motzarello.lumino.led.LedStatus
+import io.github.motzarello.lumino.profiles.Profile
+import io.github.motzarello.lumino.profiles.ProfileBook
 import io.github.motzarello.lumino.shizuku.GrantResult
 import io.github.motzarello.lumino.shizuku.PermissionGranter
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import java.io.IOException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
-data class UiState(
-    val deviceSupported: Boolean = true,
-    val permissionGranted: Boolean = false,
-    val adbCommand: String = "",
-    val snapshot: LedSnapshot? = null,
-    val problem: ConfigProblem? = null,
-    val message: Message? = null,
-    val busy: Boolean = false,
-) {
-    val canChangeLights: Boolean
-        get() = deviceSupported && permissionGranted && snapshot != null && !busy
-}
-
-sealed interface Message {
-    data class Applied(val result: ApplyResult) : Message
-    data class Restored(val result: ApplyResult) : Message
-    data class Granted(val result: GrantResult) : Message
-}
-
-class MainViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = LedRepository(
-        settings = AndroidGlobalSettings(application.contentResolver),
-        store = PreferencesOverrideStore(application),
-        deviceSupported = DeviceSupport.isSupported,
-    )
+class MainViewModel(application: Application) : AndroidViewModel(application), LuminoActions {
+    private val manager = (application as LuminoApplication).profileManager
     private val granter = PermissionGranter(application)
+    private val preferences = application.getSharedPreferences("app", Context.MODE_PRIVATE)
+    private var granting = false
 
-    private val mutableState = MutableStateFlow(UiState())
-    val state: StateFlow<UiState> = mutableState.asStateFlow()
+    val messages = SnackbarHostState()
 
-    fun refresh() {
-        viewModelScope.launch { reload() }
-    }
+    /** The profiles as last read. Null until then, and if they cannot be read. */
+    private var book: ProfileBook? = null
+    private var unreadable = false
 
-    fun apply(profile: DemoProfile) = run { Message.Applied(io { repository.apply(profile.state) }) }
+    /** Changes the screens show at once, while the tablet and the disk follow. */
+    private val saving = mutableMapOf<String, Profile>()
+    private val deleting = mutableSetOf<String>()
 
-    fun restore() = run { Message.Restored(io { repository.restore() }) }
+    /** Not a flow: a saved draft has to be among the profiles in the same frame in which it stops being a draft. */
+    var state by mutableStateOf(
+        LuminoUiState(
+            loading = true,
+            onboarding = !preferences.getBoolean(ONBOARDING_DONE, false),
+            permissionGranted = granter.isGranted,
+            adbCommand = granter.adbCommand,
+            version = BuildConfig.VERSION_NAME,
+        ),
+    )
+        private set
 
-    fun grantPermission() = run { Message.Granted(granter.grant()) }
-
-    private fun run(action: suspend () -> Message) {
-        if (mutableState.value.busy) return
-        mutableState.update { it.copy(busy = true, message = null) }
+    init {
         viewModelScope.launch {
-            val message = action()
-            reload()
-            mutableState.update { it.copy(busy = false, message = message) }
+            manager.refresh()
+            readBook()
+            manager.lights.collect { show() }
         }
     }
 
-    private suspend fun reload() {
-        var snapshot: LedSnapshot? = null
-        var problem: ConfigProblem? = null
-        if (DeviceSupport.isSupported) {
-            try {
-                snapshot = io { repository.inspect() }
-            } catch (error: ConfigException) {
-                problem = error.problem
-            }
-        }
-        mutableState.update {
-            it.copy(
-                deviceSupported = DeviceSupport.isSupported,
-                permissionGranted = granter.isGranted,
-                adbCommand = granter.adbCommand,
-                snapshot = snapshot,
-                problem = problem,
-            )
+    /** Permission and lights can change while the app is not in front. */
+    fun refresh() {
+        viewModelScope.launch {
+            manager.refresh()
+            show()
         }
     }
 
-    private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
+    /** Nobody is looking at the trial anymore. */
+    fun leave() {
+        viewModelScope.launch { manager.endTrial() }
+    }
+
+    override fun apply(id: String) = change { manager.apply(id) }
+
+    override fun applyAgain() {
+        book?.activeId?.let(::apply)
+    }
+
+    override fun keepCurrentLights() = change { manager.keepCurrent() }
+
+    override fun restore() = change(done = R.string.restored) { manager.restore() }
+
+    override fun save(profile: Profile) {
+        saving[profile.id] = profile
+        show()
+        viewModelScope.launch {
+            report(null) { manager.save(profile) }
+            if (saving[profile.id] == profile) saving -= profile.id
+            show()
+        }
+    }
+
+    override fun delete(id: String) {
+        deleting += id
+        show()
+        viewModelScope.launch {
+            report(null) { manager.delete(id) }
+            deleting -= id
+            show()
+        }
+    }
+
+    override fun tryOnTablet(look: LedState) = change(done = R.string.trying) { manager.tryOut(look) }
+
+    override fun grantPermission() {
+        if (granting) return
+        granting = true
+        viewModelScope.launch {
+            val result = granter.grant()
+            granting = false
+            show()
+            // The introduction shows it by itself.
+            if (result != GrantResult.GRANTED || !state.onboarding) message(result.text())
+        }
+    }
+
+    override fun checkPermission() {
+        show()
+        if (!state.permissionGranted) message(R.string.grant_not_yet)
+    }
+
+    override fun finishOnboarding(firstProfile: Profile?) {
+        preferences.edit { putBoolean(ONBOARDING_DONE, true) }
+        state = state.copy(onboarding = false)
+        firstProfile?.let {
+            save(it)
+            if (state.permissionGranted) apply(it.id)
+        }
+    }
+
+    override fun showOnboarding() {
+        state = state.copy(onboarding = true)
+    }
+
+    private fun change(@StringRes done: Int? = null, action: suspend () -> ApplyResult) {
+        viewModelScope.launch {
+            report(done, action)
+            show()
+        }
+    }
+
+    private suspend fun report(@StringRes done: Int?, action: suspend () -> ApplyResult) {
+        val text = try {
+            action().let { it.errorText() ?: if (manager.lights.value.on || done != R.string.trying) done else R.string.lights_off }
+        } catch (_: IOException) {
+            R.string.error_storage
+        }
+        readBook()
+        text?.let(::message)
+    }
+
+    private suspend fun readBook() {
+        unreadable = try {
+            book = manager.book.first()
+            false
+        } catch (_: IOException) {
+            true
+        }
+    }
+
+    private fun show() {
+        val lights = manager.lights.value
+        val profiles = book?.profiles.orEmpty().map { saving[it.id] ?: it }
+        val added = saving.values.filter { new -> profiles.none { it.id == new.id } }
+        state = state.copy(
+            loading = book == null && !unreadable,
+            profiles = (profiles + added).filterNot { it.id in deleting },
+            activeId = book?.activeId?.takeIf { lights.status == LedStatus.ACTIVE || lights.status == LedStatus.REPLACED },
+            replaced = book?.activeId != null && lights.status == LedStatus.REPLACED,
+            permissionGranted = granter.isGranted,
+            notice = when {
+                !DeviceSupport.isSupported -> R.string.device_unsupported
+                unreadable -> R.string.problem_profiles
+                lights.problem != null -> lights.problem.text()
+                !lights.on -> R.string.lights_off
+                else -> null
+            },
+        )
+    }
+
+    private fun message(@StringRes text: Int) {
+        messages.currentSnackbarData?.dismiss()
+        viewModelScope.launch { messages.showSnackbar(getApplication<Application>().getString(text)) }
+    }
+
+    private companion object {
+        const val ONBOARDING_DONE = "onboarding_done"
+    }
 }

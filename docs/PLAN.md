@@ -79,7 +79,7 @@ Later checks showed that the Lighting mode screen saves its own colors for every
 
 ### Phase 2: real profiles
 
-Status: tablet checks done, steps 1 to 3 complete. It covers profiles created by the user, the system scenes they apply to, and a Quick Settings tile. Nothing runs in the background yet.
+Status: steps 1 to 4 complete. It covers profiles created by the user, the system scenes they apply to, and a Quick Settings tile. Nothing runs in the background yet.
 
 #### Profiles
 
@@ -93,7 +93,9 @@ Status: tablet checks done, steps 1 to 3 complete. It covers profiles created by
 - Red, Blue and Off become ordinary profiles, created at first launch, that can be edited or deleted.
 - The editor offers every effect with red, pink, orange and the Light Strip colors, and the multicolor codes only with steady light. The list is a table in the code.
 - Profiles and the active profile's `id` are saved in one JSON document with its own version number, in DataStore. If the document cannot be read, Lumino reports it and does not replace it.
-- Editing the active profile applies it again. Deleting it restores the original lights first.
+- Editing the active profile applies it again, unless its lights were changed outside Lumino. Deleting it restores the original lights first.
+- The lights change before the profile is saved: an edit the tablet refuses is not kept.
+- **Try on the tablet** shows a look for five seconds in every scene except games, then puts back exactly what was there. What it replaces is saved on disk, so it comes back at the next start if the app is closed halfway.
 
 #### Scenes
 
@@ -164,11 +166,11 @@ A tap opens a short list of profiles plus Restore. The tile shows the active pro
 | Path | Change |
 |---|---|
 | `led/` | `SceneConfig` handles any scene. `LedRepository` works on several scenes and also reports the state |
-| `profiles/` | New: profile model, storage, table of working combinations |
+| `profiles/` | New: profile model, storage, and `ProfileManager`, the only one that changes both profiles and lights |
 | `tile/` | New: Quick Settings tile |
-| `ui/` | One file per screen: permission, profile list, editor |
+| `ui/` | One package per screen: introduction, profiles, automation, settings |
 
-The app and the tile share a single `LedRepository`, created in the `Application` class. It runs one change at a time. The project stays a single Gradle module, without a dependency injection library.
+The app and the tile share a single `ProfileManager`, created in the `Application` class. It runs one change at a time. The project stays a single Gradle module, without a dependency injection library.
 
 #### Checks before writing code
 
@@ -188,8 +190,8 @@ Run on 28 December 2026 over Wi-Fi ADB, because with the cable connected `CHARGE
 
 1. ~~Checks A-G~~ Done, details in [How the tablet's LEDs work](LIGHT-STRIP.md).
 2. ~~Several scenes, their backup and state, with tests~~ Done. Not reachable from the app until step 4.
-3. ~~Profile storage, with tests~~ Done. Still to check on the tablet, together with step 4.
-4. Profile list and editor.
+3. ~~Profile storage, with tests~~ Done.
+4. ~~Profile list and editor~~ Done, connected to the real lights.
 5. Quick Settings tile.
 6. Tests on the tablet.
 
@@ -205,6 +207,20 @@ Run on 28 December 2026 over Wi-Fi ADB, because with the cable connected `CHARGE
 | 6 | Reboot with a profile covering `GAME`, then start a game | The profile's color shows in the game |
 | 7 | Restore | Every changed setting matches the copy taken before the test |
 | 8 | Switch profiles from the tile with the app closed | The LEDs change right away |
+
+#### Phase 2 results so far
+
+Run on 28 December 2026 with version 0.2.0, reading the settings over ADB after every step. The original values were put back at the end.
+
+| # | Result |
+|---|---|
+| 1, 2 | The code is written to audio and cooling. Still to be seen with music, a game, the charger and cooling |
+| 3 | Passed: the scenes no longer covered get their original code back |
+| 4, 5 | Passed with a color written over ADB while Lumino was open. Still to be tried with Light Strip |
+| 6, 8 | Not run yet |
+| 7 | Passed |
+
+Also passed: editing the active profile, deleting it, trying a look, leaving the app during a trial, and killing it during a trial.
 
 **Done when** all these tests pass and a profile stays visible during games, audio, charging and cooling, if the user chose so.
 

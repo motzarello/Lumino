@@ -5,24 +5,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
-import io.github.motzarello.lumino.ui.common.Science
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import io.github.motzarello.lumino.led.LedCode
 import io.github.motzarello.lumino.led.LedColor
 import io.github.motzarello.lumino.led.LedEffect
@@ -31,9 +20,9 @@ import io.github.motzarello.lumino.led.LedState
 import io.github.motzarello.lumino.led.LedZone
 import io.github.motzarello.lumino.profiles.Profile
 import io.github.motzarello.lumino.ui.LuminoActions
-import io.github.motzarello.lumino.ui.LuminoApp
+import io.github.motzarello.lumino.ui.LuminoRoot
 import io.github.motzarello.lumino.ui.LuminoUiState
-import io.github.motzarello.lumino.ui.onboarding.OnboardingScreen
+import io.github.motzarello.lumino.ui.common.Science
 import io.github.motzarello.lumino.ui.settings.SettingsItem
 import io.github.motzarello.lumino.ui.theme.LuminoTheme
 import kotlinx.coroutines.launch
@@ -46,35 +35,16 @@ class PrototypeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            LuminoTheme {
-                val motion = MaterialTheme.motionScheme
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                    AnimatedContent(
-                        model.onboarding,
-                        transitionSpec = {
-                            (fadeIn(motion.slowEffectsSpec()) + scaleIn(motion.defaultSpatialSpec(), 0.92f))
-                                .togetherWith(fadeOut(motion.fastEffectsSpec()))
-                        },
-                        label = "start",
-                    ) { onboarding ->
-                        if (onboarding) {
-                            OnboardingScreen(model.state, model)
-                        } else {
-                            LuminoApp(model.state, model, model.messages, model.extraSettings)
-                        }
-                    }
-                }
-            }
+            LuminoTheme { LuminoRoot(model.state, model, model.messages, model.extraSettings) }
         }
     }
 }
 
 class PrototypeModel : ViewModel(), LuminoActions {
     val messages = SnackbarHostState()
-    var onboarding by mutableStateOf(true)
-        private set
     var state by mutableStateOf(
         LuminoUiState(
+            onboarding = true,
             profiles = listOf(
                 profile("Serata giochi", LedColor.RED, LedEffect.FLOW, LedScene.GAME, LedScene.SOUND),
                 profile("Musica", LedColor.PURPLE, LedEffect.WAVE, LedScene.SOUND),
@@ -142,15 +112,17 @@ class PrototypeModel : ViewModel(), LuminoActions {
         state = state.copy(permissionGranted = true)
     }
 
+    override fun checkPermission() = grantPermission()
+
     override fun finishOnboarding(firstProfile: Profile?) {
         firstProfile?.let {
             save(it)
             if (state.permissionGranted) apply(it.id)
         }
-        onboarding = false
+        state = state.copy(onboarding = false)
     }
 
     override fun showOnboarding() {
-        onboarding = true
+        state = state.copy(onboarding = true)
     }
 }

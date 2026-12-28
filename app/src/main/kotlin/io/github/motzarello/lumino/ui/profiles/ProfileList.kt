@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,7 +24,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import io.github.motzarello.lumino.ui.common.Lightbulb
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -38,8 +38,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -60,6 +60,7 @@ import io.github.motzarello.lumino.led.LedState
 import io.github.motzarello.lumino.profiles.Profile
 import io.github.motzarello.lumino.ui.LuminoActions
 import io.github.motzarello.lumino.ui.LuminoUiState
+import io.github.motzarello.lumino.ui.common.Lightbulb
 import io.github.motzarello.lumino.ui.common.RowTitle
 import io.github.motzarello.lumino.ui.common.rowShapes
 import io.github.motzarello.lumino.ui.common.withTap
@@ -85,7 +86,7 @@ fun ProfileList(
     title: (@Composable () -> Unit)? = null,
 ) {
     val motion = MaterialTheme.motionScheme
-    val before = (if (title != null) 1 else 0) + if (state.replaced) 1 else 0
+    val before = (if (title != null) 1 else 0) + (if (state.notice != null) 1 else 0) + if (state.replaced) 1 else 0
     val appear = remember(created) { Animatable(if (created != null) 0f else 1f) }
     LaunchedEffect(created) {
         val index = state.profiles.indexOfFirst { it.id == created }
@@ -103,6 +104,13 @@ fun ProfileList(
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         if (title != null) item(key = "title") { title() }
+        state.notice?.let {
+            item(key = "notice") {
+                NoticeCard(Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.fastEffectsSpec())) {
+                    Text(stringResource(it), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
         if (state.replaced) {
             item(key = "replaced") {
                 ReplacedCard(
@@ -206,29 +214,28 @@ private fun ActiveLabel() {
 }
 
 @Composable
-private fun ReplacedCard(actions: LuminoActions, modifier: Modifier) {
-    Card(
-        modifier.fillMaxWidth().padding(bottom = 16.dp),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer),
-    ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.ui_replaced_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.ui_replaced_text), style = MaterialTheme.typography.bodyMedium)
-            FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    withTap(actions::applyAgain),
-                    shapes = ButtonDefaults.shapes(),
-                    colors = ButtonDefaults.buttonColors(
-                        MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary,
-                    ),
-                ) { Text(stringResource(R.string.ui_apply_again)) }
-                TextButton(
-                    withTap(actions::keepCurrentLights),
-                    shapes = ButtonDefaults.shapes(),
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
-                ) { Text(stringResource(R.string.ui_keep_current)) }
-            }
-        }
+private fun NoticeCard(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) = Card(
+    modifier.fillMaxWidth().padding(bottom = 16.dp),
+    shape = MaterialTheme.shapes.extraLarge,
+    colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer),
+) { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content) }
+
+@Composable
+private fun ReplacedCard(actions: LuminoActions, modifier: Modifier) = NoticeCard(modifier) {
+    Text(stringResource(R.string.ui_replaced_title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.ui_replaced_text), style = MaterialTheme.typography.bodyMedium)
+    FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            withTap(actions::applyAgain),
+            shapes = ButtonDefaults.shapes(),
+            colors = ButtonDefaults.buttonColors(
+                MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary,
+            ),
+        ) { Text(stringResource(R.string.ui_apply_again)) }
+        TextButton(
+            withTap(actions::keepCurrentLights),
+            shapes = ButtonDefaults.shapes(),
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
+        ) { Text(stringResource(R.string.ui_keep_current)) }
     }
 }
