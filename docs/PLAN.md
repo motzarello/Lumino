@@ -79,7 +79,7 @@ Later checks showed that the Lighting mode screen saves its own colors for every
 
 ### Phase 2: real profiles
 
-Status: designed, tablet checks done, no code yet. It covers profiles created by the user, the system scenes they apply to, and a Quick Settings tile. Nothing runs in the background yet.
+Status: tablet checks done, steps 1 and 2 complete. It covers profiles created by the user, the system scenes they apply to, and a Quick Settings tile. Nothing runs in the background yet.
 
 #### Profiles
 
@@ -107,20 +107,20 @@ The configuration read from the tablet has 8 scenes. `CALLS` and `GAME_HIGH` are
 
 - A covered scene gets the profile's code and is enabled. With an Off profile it is disabled.
 - `COLOR` also needs `led_light_dazzling_enable`, and `GAME` also needs `lighting_config_game`, which the system reads at boot.
-- `GAME` also has its own switch, `nubia_db_game_keys`: `16` is on, `0` is off. Lumino writes only these two values, and leaves `GAME` alone if it finds any other.
+- `GAME` also has its own switch, `nubia_db_game_keys`: `16` is on, `0` is off. Lumino writes only these two values. If it finds any other, it refuses profiles that cover `GAME` and says why.
 - DroidDeck counts as a game, so a profile meant for it must cover `GAME`.
 - While charging, the system keeps the color but chooses the effect. The editor says so next to `CHARGE`.
 
 #### Backup
 
-The backup is split into **slots**: one for each scene (code and enabled state) and one for each separate key. It holds exactly the slots Lumino is overriding at that moment.
+The backup holds one entry for each scene: its code, its enabled state and its separate keys. It contains exactly the scenes Lumino is overriding at that moment.
 
-Applying a profile decides the value of each slot:
+Applying a profile decides the value of each scene:
 
-| Slot | New value |
+| Scene | New value |
 |---|---|
 | Covered by the profile | The profile's value. The original is saved first, unless it already is |
-| Not covered, but in the backup | The original, then the slot leaves the backup |
+| Not covered, but in the backup | The original, then the scene leaves the backup |
 | Neither | Untouched |
 
 So moving from a profile that covers `GAME` to one that does not gives games their original color back.
@@ -131,9 +131,11 @@ Order of operations:
 2. Save the backup and the values about to be written.
 3. Write all scenes in a single JSON update and read it back.
 4. Write the separate keys.
-5. If any step fails or throws, put everything back. Slots added to the backup by this attempt are dropped once their original value is confirmed.
+5. If any step fails or throws, put everything back. Once the previous values are confirmed, the backup also returns to what it was.
 
-**Restore** puts back every slot in the backup, whoever changed it last, and leaves no active profile.
+If the backup cannot be saved or read, nothing is written.
+
+**Restore** puts back every scene in the backup, whoever changed it last, and leaves no active profile.
 
 The phase 1 backup is not converted: restore before updating from 0.1.0.
 
@@ -146,10 +148,10 @@ Lumino compares the values it last wrote with the current ones when the app or t
 | State | Meaning | Shown |
 |---|---|---|
 | None | No active profile | Profiles only |
-| Active | Every slot holds the value Lumino wrote | The profile is marked as active |
-| Replaced | At least one slot differs | "Changed outside Lumino", with **Apply again** and **Keep the current lights** |
+| Active | Every covered scene holds the values Lumino wrote | The profile is marked as active |
+| Replaced | At least one covered scene differs | "Changed outside Lumino", with **Apply again** and **Keep the current lights** |
 
-**Keep the current lights** accepts the new values of the changed slots as the originals, restores the other slots and leaves no active profile.
+**Keep the current lights** leaves the changed scenes as they are, restores the others and leaves no active profile. If `GAME` was changed, `lighting_config_game` is set to the same code, so that the old one does not come back at boot.
 
 An interrupted write also ends up as Replaced, so it needs no separate handling.
 
@@ -161,7 +163,7 @@ A tap opens a short list of profiles plus Restore. The tile shows the active pro
 
 | Path | Change |
 |---|---|
-| `led/` | `SceneConfig` handles any scene. `LedRepository` works on slots and also reports the state |
+| `led/` | `SceneConfig` handles any scene. `LedRepository` works on several scenes and also reports the state |
 | `profiles/` | New: profile model, storage, table of working combinations |
 | `tile/` | New: Quick Settings tile |
 | `ui/` | One file per screen: permission, profile list, editor |
@@ -185,7 +187,7 @@ Run on 28 December 2026 over Wi-Fi ADB, because with the cable connected `CHARGE
 #### Steps
 
 1. ~~Checks A-G~~ Done, details in [How the tablet's LEDs work](LIGHT-STRIP.md).
-2. Slots, multi-scene backup and state, with tests.
+2. ~~Several scenes, their backup and state, with tests~~ Done. Not reachable from the app until step 4.
 3. Profile storage, with tests.
 4. Profile list and editor.
 5. Quick Settings tile.

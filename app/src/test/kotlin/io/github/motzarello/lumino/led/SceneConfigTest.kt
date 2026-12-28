@@ -21,13 +21,16 @@ class SceneConfigTest {
     }
 
     @Test
-    fun `reads the color scene`() {
-        assertEquals(ColorScene("01_02002008", true), SceneConfig.readColorScene(SAMPLE_JSON))
+    fun `reads the requested scenes`() {
+        assertEquals(
+            mapOf(LedScene.COLOR to SceneValue("01_02002008", true), LedScene.GAME to SceneValue("01_02004007", true)),
+            SceneConfig.read(SAMPLE_JSON, setOf(LedScene.COLOR, LedScene.GAME)),
+        )
     }
 
     @Test
-    fun `changes only the color scene`() {
-        val updated = JSONObject(SceneConfig.withColorScene(SAMPLE_JSON, ColorScene("01_02002001", false)))
+    fun `changes only the requested scenes`() {
+        val updated = JSONObject(SceneConfig.update(SAMPLE_JSON, mapOf(LedScene.COLOR to SceneValue("01_02002001", false))))
         val expected = JSONObject(SAMPLE_JSON)
         expected.getJSONArray("scenes").getJSONObject(1).put("config", "01_02002001").put("enable", false)
         assertEquals(expected.toPlain(), updated.toPlain())
@@ -36,7 +39,7 @@ class SceneConfigTest {
     @Test
     fun `keeps unknown fields`() {
         val json = JSONObject(SAMPLE_JSON).put("driver_color", "0xFF0000").toString()
-        val updated = SceneConfig.withColorScene(json, ColorScene("01_02002001", true))
+        val updated = SceneConfig.update(json, mapOf(LedScene.COLOR to SceneValue("01_02002001", true)))
         assertEquals("0xFF0000", JSONObject(updated).getString("driver_color"))
     }
 
@@ -44,7 +47,7 @@ class SceneConfigTest {
     fun `rejects a malformed code`() {
         for (config in listOf("", "red", "01_0200200", "01_02002zzz", "1_02002001")) {
             val error = assertThrows(ConfigException::class.java) {
-                SceneConfig.withColorScene(SAMPLE_JSON, ColorScene(config, true))
+                SceneConfig.update(SAMPLE_JSON, mapOf(LedScene.SOUND to SceneValue(config, true)))
             }
             assertEquals(ConfigProblem.MALFORMED, error.problem)
         }
@@ -62,7 +65,7 @@ class SceneConfigTest {
             noScene to ConfigProblem.SCENE_NOT_FOUND,
         )
         for ((json, problem) in cases) {
-            val error = assertThrows(ConfigException::class.java) { SceneConfig.readColorScene(json) }
+            val error = assertThrows(ConfigException::class.java) { SceneConfig.read(json, setOf(LedScene.COLOR)) }
             assertEquals(problem, error.problem)
         }
     }

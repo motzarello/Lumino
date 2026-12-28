@@ -5,7 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.motzarello.lumino.data.AndroidGlobalSettings
 import io.github.motzarello.lumino.data.DeviceSupport
-import io.github.motzarello.lumino.data.PreferencesBackupStore
+import io.github.motzarello.lumino.data.PreferencesOverrideStore
 import io.github.motzarello.lumino.led.ApplyResult
 import io.github.motzarello.lumino.led.ConfigException
 import io.github.motzarello.lumino.led.ConfigProblem
@@ -44,7 +44,7 @@ sealed interface Message {
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = LedRepository(
         settings = AndroidGlobalSettings(application.contentResolver),
-        backups = PreferencesBackupStore(application),
+        store = PreferencesOverrideStore(application),
         deviceSupported = DeviceSupport.isSupported,
     )
     private val granter = PermissionGranter(application)

@@ -24,5 +24,7 @@
     <string name="problem_missing">Light Strip non ha ancora impostazioni salvate. Aprila dalle Impostazioni, scegli un colore e torna qui.</string>
     <string name="problem_version">Un aggiornamento di sistema ha cambiato il modo in cui vengono salvate le luci. Lumino va aggiornato e non modificherà nulla.</string>
     <string name="problem_read_denied">Il sistema non permette a Lumino di leggere le impostazioni delle luci.</string>
+    <string name="problem_game_switch">L\'interruttore delle luci dei giochi ha un valore sconosciuto. Scegli un profilo che non copra i giochi.</string>
+    <string name="problem_backup">I colori originali salvati non sono leggibili. Lumino non modificherà nulla.</string>
     <string name="problem_malformed">Le impostazioni delle luci non hanno il formato previsto. Lumino non modificherà nulla.</string>
 </resources>

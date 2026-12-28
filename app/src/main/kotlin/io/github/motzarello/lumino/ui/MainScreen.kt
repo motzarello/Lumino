@@ -157,5 +157,7 @@ private fun ConfigProblem.text(): Int = when (this) {
     ConfigProblem.MISSING -> R.string.problem_missing
     ConfigProblem.UNSUPPORTED_VERSION -> R.string.problem_version
     ConfigProblem.READ_DENIED -> R.string.problem_read_denied
+    ConfigProblem.UNKNOWN_GAME_SWITCH -> R.string.problem_game_switch
+    ConfigProblem.BACKUP_UNREADABLE -> R.string.problem_backup
     ConfigProblem.MALFORMED, ConfigProblem.SCENE_NOT_FOUND -> R.string.problem_malformed
 }

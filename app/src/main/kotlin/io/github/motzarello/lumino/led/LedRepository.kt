@@ -13,16 +13,20 @@ interface GlobalSettings {
     fun put(key: String, value: String?): Boolean
 }
 
-/** Original values, saved once before the first change. A null switch was never set. */
-data class Backup(val scene: ColorScene, val sceneSwitch: String?)
+enum class LedStatus {
+    /** Lumino is not changing anything. */
+    NONE,
 
-interface BackupStore {
-    fun load(): Backup?
-    fun save(backup: Backup)
-    fun clear()
+    /** Every changed scene still holds what Lumino wrote. */
+    ACTIVE,
+
+    /** Something else, such as Light Strip, changed at least one of those scenes. */
+    REPLACED,
 }
 
-data class LedSnapshot(val scene: ColorScene, val lightsOn: Boolean, val hasBackup: Boolean)
+data class LedSnapshot(val lightsOn: Boolean, val status: LedStatus) {
+    val hasBackup: Boolean get() = status != LedStatus.NONE
+}
 
 sealed interface ApplyResult {
     data object Success : ApplyResult
@@ -33,72 +37,185 @@ sealed interface ApplyResult {
     data class Incompatible(val problem: ConfigProblem) : ApplyResult
 }
 
-/** Refuses every change when [deviceSupported] is false, whoever the caller is. */
+/**
+ * Applies profiles and puts the original lights back. Runs one change at a time.
+ * Refuses every change when [deviceSupported] is false, whoever the caller is.
+ */
 class LedRepository(
     private val settings: GlobalSettings,
-    private val backups: BackupStore,
+    private val store: OverrideStore,
     private val deviceSupported: Boolean,
 ) {
 
     /** @throws ConfigException if the configuration is not the expected one. */
-    fun inspect(): LedSnapshot = LedSnapshot(
-        scene = SceneConfig.readColorScene(read(KEY_SCENES)),
-        lightsOn = read(KEY_MAIN_SWITCH) == ON,
-        hasBackup = backups.load() != null,
-    )
-
-    fun apply(state: LedState): ApplyResult = guarded {
-        val previous = read(KEY_SCENES)
-        val current = SceneConfig.readColorScene(previous)
-        val firstChange = backups.load() == null
-        if (firstChange) backups.save(Backup(current, read(KEY_COLOR_SWITCH)))
-        val target = when (state) {
-            LedState.Off -> current.copy(enabled = false)
-            is LedState.On -> ColorScene(state.code.toConfig(), enabled = true)
+    @Synchronized
+    fun inspect(): LedSnapshot {
+        val overrides = store.load()
+        val current = readStates(read(KEY_SCENES), overrides.keys + LedScene.COLOR)
+        val status = when {
+            overrides.isEmpty() -> LedStatus.NONE
+            overrides.all { (scene, override) -> current[scene] == override.written } -> LedStatus.ACTIVE
+            else -> LedStatus.REPLACED
         }
-        val result = write(previous, target, if (target.enabled) ON else OFF)
-        // Nothing changed: a backup kept now would be out of date by the next attempt.
-        if (firstChange && result != ApplyResult.Success && isUnchanged(previous)) backups.clear()
-        result
+        return LedSnapshot(lightsOn = read(KEY_MAIN_SWITCH) == ON, status = status)
     }
 
-    /** Restores only the COLOR scene: other changes made in Light Strip in the meantime are kept. */
+    /** Covers [scenes] and always COLOR. Scenes covered until now and no longer wanted get their original back. */
+    @Synchronized
+    fun apply(state: LedState, scenes: Set<LedScene> = emptySet()): ApplyResult = guarded {
+        val covered = scenes + LedScene.COLOR
+        val before = store.load()
+        val json = read(KEY_SCENES)
+        val current = readStates(json, covered + before.keys)
+        if (LedScene.GAME in covered) requireKnownGameSwitch(current.getValue(LedScene.GAME))
+
+        val wanted = covered.associateWith { scene ->
+            val original = before[scene]?.original ?: current.getValue(scene)
+            Override(original, written = target(scene, original, state))
+        }
+        val released = before - covered
+        change(
+            json = json,
+            targets = wanted.mapValues { it.value.written } + released.mapValues { it.value.original },
+            before = before,
+            // Released scenes stay in the backup until their original is really back.
+            during = released + wanted,
+            after = wanted,
+        )
+    }
+
+    /** Puts back every changed scene, whoever changed it last. Other scenes are not touched. */
+    @Synchronized
     fun restore(): ApplyResult = guarded {
-        val backup = backups.load() ?: return@guarded ApplyResult.NothingToRestore
-        val result = write(read(KEY_SCENES), backup.scene, backup.sceneSwitch)
-        if (result == ApplyResult.Success) backups.clear()
-        result
+        val before = store.load()
+        if (before.isEmpty()) return@guarded ApplyResult.NothingToRestore
+        change(
+            json = read(KEY_SCENES),
+            targets = before.mapValues { it.value.original },
+            before = before,
+            during = before,
+            after = emptyMap(),
+        )
     }
 
     /**
-     * JSON first, then the switch: when the service enters the scene, the color is already the new
-     * one. If a step fails or throws, the previous JSON is put back.
+     * Accepts the scenes changed outside Lumino as they are now and restores the others.
+     * Does nothing if no scene was changed.
      */
-    private fun write(previous: String?, scene: ColorScene, sceneSwitch: String?): ApplyResult {
-        val updated = SceneConfig.withColorScene(previous, scene)
-        val result = guarded {
+    @Synchronized
+    fun keepCurrent(): ApplyResult = guarded {
+        val before = store.load()
+        if (before.isEmpty()) return@guarded ApplyResult.NothingToRestore
+        val json = read(KEY_SCENES)
+        val current = readStates(json, before.keys)
+        val replaced = current.filter { (scene, state) -> state != before.getValue(scene).written }
+        if (replaced.isEmpty()) return@guarded ApplyResult.Success
+        change(
+            json = json,
+            targets = (before - replaced.keys).mapValues { it.value.original } + replaced.mapValues { aligned(it.value) },
+            before = before,
+            during = before,
+            after = emptyMap(),
+        )
+    }
+
+    private fun target(scene: LedScene, original: SceneState, state: LedState): SceneState = when (state) {
+        LedState.Off -> SceneState(
+            value = original.value.copy(enabled = false),
+            keys = scene.keys.associateWith {
+                when (it) {
+                    LedKey.COLOR_SWITCH -> OFF
+                    LedKey.GAME_CONFIG -> original.keys[it]
+                    LedKey.GAME_SWITCH -> OFF
+                }
+            },
+        )
+        is LedState.On -> {
+            val config = state.code.toConfig()
+            SceneState(
+                value = SceneValue(config, enabled = true),
+                keys = scene.keys.associateWith {
+                    when (it) {
+                        LedKey.COLOR_SWITCH -> ON
+                        LedKey.GAME_CONFIG -> config
+                        LedKey.GAME_SWITCH -> GAME_ON
+                    }
+                },
+            )
+        }
+    }
+
+    /** The game code is stored twice: without this, a code left by Lumino would come back at boot. */
+    private fun aligned(state: SceneState): SceneState =
+        if (LedKey.GAME_CONFIG in state.keys) {
+            state.copy(keys = state.keys + (LedKey.GAME_CONFIG to state.value.config))
+        } else {
+            state
+        }
+
+    private fun requireKnownGameSwitch(game: SceneState) {
+        if (game.keys[LedKey.GAME_SWITCH] !in setOf(OFF, GAME_ON)) {
+            throw ConfigException(ConfigProblem.UNKNOWN_GAME_SWITCH)
+        }
+    }
+
+    /**
+     * Saves the backup, then writes the scenes in one go, then the keys: when the service enters a
+     * scene, its color is already the new one. If a step fails or throws, everything is put back.
+     *
+     * @param during backup to keep if the outcome is uncertain, for example if the app is killed.
+     */
+    private fun change(
+        json: String?,
+        targets: Map<LedScene, SceneState>,
+        before: Map<LedScene, Override>,
+        during: Map<LedScene, Override>,
+        after: Map<LedScene, Override>,
+    ): ApplyResult {
+        val values = targets.mapValues { it.value.value }
+        val keys = targets.values.flatMap { it.keys.entries }.associate { it.key.key to it.value }
+        val updated = SceneConfig.update(json, values)
+        val previousKeys = keys.mapValues { read(it.key) }
+
+        if (!store.save(during)) {
+            store.save(before)
+            return ApplyResult.WriteFailed
+        }
+        val result = attempt {
             val written = settings.put(KEY_SCENES, updated) &&
-                SceneConfig.readColorScene(read(KEY_SCENES)) == scene &&
-                settings.put(KEY_COLOR_SWITCH, sceneSwitch)
+                SceneConfig.read(read(KEY_SCENES), targets.keys) == values &&
+                keys.all { (key, value) -> settings.put(key, value) }
             if (written) ApplyResult.Success else ApplyResult.WriteFailed
         }
-        if (result != ApplyResult.Success) rollBack(previous)
+        if (result == ApplyResult.Success) {
+            store.save(after)
+        } else if (putBack(previousKeys + (KEY_SCENES to json))) {
+            // Nothing changed: values saved by this attempt would be out of date by the next one.
+            store.save(before)
+        }
         return result
     }
 
-    private fun rollBack(previous: String?) {
-        try {
-            settings.put(KEY_SCENES, previous)
+    /** Returns true only if every value is confirmed to be the previous one. */
+    private fun putBack(previous: Map<String, String?>): Boolean {
+        for ((key, value) in previous) {
+            try {
+                if (settings.get(key) != value) settings.put(key, value)
+            } catch (_: SecurityException) {
+                // The caller already reports the error that led here.
+            }
+        }
+        return try {
+            previous.all { (key, value) -> settings.get(key) == value }
         } catch (_: SecurityException) {
-            // The caller already reports the error that led here.
+            false
         }
     }
 
-    private fun isUnchanged(previous: String?): Boolean = try {
-        settings.get(KEY_SCENES) == previous
-    } catch (_: SecurityException) {
-        false
-    }
+    private fun readStates(json: String?, scenes: Set<LedScene>): Map<LedScene, SceneState> =
+        SceneConfig.read(json, scenes).mapValues { (scene, value) ->
+            SceneState(value, scene.keys.associateWith { read(it.key) })
+        }
 
     private fun read(key: String): String? = try {
         settings.get(key)
@@ -106,8 +223,11 @@ class LedRepository(
         throw ConfigException(ConfigProblem.READ_DENIED)
     }
 
-    private inline fun guarded(block: () -> ApplyResult): ApplyResult = try {
-        if (deviceSupported) block() else ApplyResult.DeviceUnsupported
+    private inline fun guarded(block: () -> ApplyResult): ApplyResult =
+        if (deviceSupported) attempt(block) else ApplyResult.DeviceUnsupported
+
+    private inline fun attempt(block: () -> ApplyResult): ApplyResult = try {
+        block()
     } catch (error: ConfigException) {
         ApplyResult.Incompatible(error.problem)
     } catch (_: SecurityException) {
@@ -116,9 +236,9 @@ class LedRepository(
 
     companion object {
         const val KEY_SCENES = "lighting_scene_config_json"
-        const val KEY_COLOR_SWITCH = "led_light_dazzling_enable"
         const val KEY_MAIN_SWITCH = "switch_main_lamp_enable"
         private const val ON = "1"
         private const val OFF = "0"
+        private const val GAME_ON = "16"
     }
 }

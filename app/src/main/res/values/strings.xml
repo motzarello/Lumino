@@ -25,5 +25,7 @@
     <string name="problem_missing">Light Strip has no saved settings yet. Open it once from Settings, choose a color, then come back here.</string>
     <string name="problem_version">A system update changed how the lights are saved. Lumino needs an update and will not change anything.</string>
     <string name="problem_read_denied">The system does not let Lumino read the light settings.</string>
+    <string name="problem_game_switch">The switch for the game lights has an unknown value. Choose a profile that does not cover games.</string>
+    <string name="problem_backup">The saved original colors cannot be read. Lumino will not change anything.</string>
     <string name="problem_malformed">The light settings are not in the expected format. Lumino will not change anything.</string>
 </resources>
