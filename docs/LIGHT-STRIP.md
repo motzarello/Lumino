@@ -56,14 +56,14 @@ A configuration applies the same effect and the same color to every zone it list
 | `008` purple | yes | On |
 | `009`, `00b` | no | Off: the effect file is missing |
 | `101` multicolor | no | On, split into areas |
-| `102`-`108` multicolor | no | Not tested |
+| `102`-`108` multicolor | no | The effect files load. Appearance not recorded |
 | `201` random | yes | Cycles through colors `004` to `008` |
 
-The hidden colors have been tested only with the steady effect. For other effects, check that the file exists.
+Red, pink and orange also work with the 8 other effects: the driver loads the effect file for both zones. With color `009`, used as a control, it does not. *Tested* through the driver log. The multicolor codes were tried only with steady light.
 
 The trail has a light blue physical base, visible even when the LEDs are off. This is the most likely reason why red, pink and orange look worse, but it is not confirmed.
 
-With red active, opening Lighting mode in Light Strip replaces the saved code with Random (`201`) right away, without touching anything. The `COLOR` switch stays on. The first Light Strip screen changes nothing. *Tested*
+Opening Lighting mode in Light Strip puts back the codes of **every** scene, not only `COLOR`, without touching anything. It also replaced purple, one of its own colors, so Light Strip most likely keeps its own copy of the codes and writes it back. The first Light Strip screen changes nothing. *Tested*
 
 **Warning:** the service converts the code to a number without handling errors. A malformed code can crash `system_server` and, if it is saved in the settings, the crash may repeat at every boot. *Read*
 
@@ -75,7 +75,7 @@ With red active, opening Lighting mode in Light Strip replaces the saved code wi
 | `led_light_dazzling_enable` | Switch for Lighting mode (`COLOR`) |
 | `switch_main_lamp_enable` | Main switch for all lights |
 | `lighting_config_game` | Code of the game scene |
-| `nubia_db_game_keys` | Switch for the game scene. Reads `16` on the tablet with the scene enabled, so it is not a plain on/off value |
+| `nubia_db_game_keys` | Switch for the game scene. `16` when on, `0` when off. Light Strip changes it first, then `enable` in the JSON. *Tested* |
 
 At boot, the service takes the game scene code from `lighting_config_game` and ignores the one in the JSON. To change it permanently, update both. *Read*
 
@@ -97,6 +97,10 @@ When several scenes are active, the service shows the one with the highest prior
 | 0 | `COLOR`, Lighting mode |
 
 - The saved configuration contains 8 of these scenes: `CALLS` and `GAME_HIGH` are missing. *Tested*
+- `SOUND`, `CHARGE`, `COOL` and `GAME` accept other codes, hidden colors included. `SOUND` was also changed while active, and the LEDs followed right away. *Tested*
+- Disabling `SOUND` during playback turns the LEDs off if `COLOR` is off too. *Tested*
+- A code written to both `GAME` and `lighting_config_game` survives a reboot. *Tested*
+- DroidDeck (`com.droiddeck.launcher`) triggers the `GAME` scene. *Tested*
 - During a game, only scenes with priority 5 or higher count.
 - While charging, the system keeps the color but forces the effect: breathe while charging, steady at 100%.
 - If the light-saving option is on, the LEDs turn off below 20% battery.

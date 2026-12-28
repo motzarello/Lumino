@@ -75,11 +75,11 @@ Run on 28 December 2026, firmware `REDMAGICOS11.5.15MR_NP06J_EU`. All required t
 | 9 | Passed: all five settings read over ADB match the copy taken before installing Lumino |
 | 10 | Passed |
 
-A later check showed that the Lighting mode screen also saves Random, as soon as it opens. See [Code format](LIGHT-STRIP.md#code-format).
+Later checks showed that the Lighting mode screen saves its own colors for every scene as soon as it opens. Random was the color in use before Lumino. See [Code format](LIGHT-STRIP.md#code-format).
 
 ### Phase 2: real profiles
 
-Status: designed, not started. It covers profiles created by the user, the system scenes they apply to, and a Quick Settings tile. Nothing runs in the background yet.
+Status: designed, tablet checks done, no code yet. It covers profiles created by the user, the system scenes they apply to, and a Quick Settings tile. Nothing runs in the background yet.
 
 #### Profiles
 
@@ -91,7 +91,7 @@ Status: designed, not started. It covers profiles created by the user, the syste
 | `scenes` | System scenes the profile also covers. `COLOR` is always included |
 
 - Red, Blue and Off become ordinary profiles, created at first launch, that can be edited or deleted.
-- The editor offers only combinations known to light up. The list is a table in the code, filled in by the checks below.
+- The editor offers every effect with red, pink, orange and the Light Strip colors, and the multicolor codes only with steady light. The list is a table in the code.
 - Profiles and the active profile's `id` are saved in one JSON document with its own version number, in DataStore.
 - Editing the active profile applies it again. Deleting it restores the original lights first.
 
@@ -107,7 +107,8 @@ The configuration read from the tablet has 8 scenes. `CALLS` and `GAME_HIGH` are
 
 - A covered scene gets the profile's code and is enabled. With an Off profile it is disabled.
 - `COLOR` also needs `led_light_dazzling_enable`, and `GAME` also needs `lighting_config_game`, which the system reads at boot.
-- `nubia_db_game_keys` holds `16` on the tablet, not a plain on/off value. Lumino does not write it until its meaning is known.
+- `GAME` also has its own switch, `nubia_db_game_keys`: `16` is on, `0` is off. Lumino writes only these two values, and leaves `GAME` alone if it finds any other.
+- DroidDeck counts as a game, so a profile meant for it must cover `GAME`.
 - While charging, the system keeps the color but chooses the effect. The editor says so next to `CHARGE`.
 
 #### Backup
@@ -138,7 +139,7 @@ The phase 1 backup is not converted: restore before updating from 0.1.0.
 
 #### Overwrites
 
-Opening Lighting mode in Light Strip saves Random over the profile. Lumino cannot tell this apart from a color chosen there on purpose, so it **never reapplies by itself** in this phase.
+Opening Lighting mode in Light Strip writes its own colors back to every scene, so it can undo a whole profile at once. Lumino cannot tell this apart from a color chosen there on purpose, so it **never reapplies by itself** in this phase.
 
 Lumino compares the values it last wrote with the current ones when the app or the tile becomes visible, and while they stay visible.
 
@@ -169,21 +170,21 @@ The app and the tile share a single `LedRepository`, created in the `Application
 
 #### Checks before writing code
 
-Use ADB over Wi-Fi: with the cable connected, `CHARGE` hides `COLOR`. Save the original values first and put them back at the end.
+Run on 28 December 2026 over Wi-Fi ADB, because with the cable connected `CHARGE` hides `COLOR`. The original values were put back at the end.
 
-| # | Question | If the answer is no |
+| # | Question | Result |
 |---|---|---|
-| A | Does a code written to `SOUND`, `CHARGE` and `COOL` show up right away? | Look for a separate switch, as for `COLOR` |
-| B | Does a code written to `GAME` and `lighting_config_game` show up in a game, and after a reboot? | Leave `GAME` out of this phase |
-| C | Does disabling a scene turn the LEDs off when `COLOR` is off too? | Off profiles cover only `COLOR` |
-| D | Does Light Strip leave the other scenes alone when it is opened? | Extend the overwrite notes |
-| E | Which hidden colors light up with the 8 effects other than steady? | Leave those combinations out |
-| F | Do `102`-`108` light up with steady? | Leave them out |
-| G | How does `nubia_db_game_keys` change when the game scene is switched in Light Strip? | Keep not writing it, and offer `GAME` only when it is already on |
+| A | Does a code written to `SOUND`, `CHARGE` and `COOL` show up right away? | Yes, all three. Changing the code while the scene is active was tried only with `SOUND` |
+| B | Does a code written to `GAME` and `lighting_config_game` show up in a game, and after a reboot? | Yes, both, with DroidDeck |
+| C | Does disabling a scene turn the LEDs off when `COLOR` is off too? | Yes with `SOUND`. Not tried with the others |
+| D | Does Light Strip leave the other scenes alone when it is opened? | **No**: opening Lighting mode puts every scene back to Light Strip's own colors |
+| E | Which hidden colors light up with the 8 effects other than steady? | All three, with all 8 effects, according to the driver log |
+| F | Do `102`-`108` light up with steady? | The effect files load, according to the driver log. Appearance still to be seen |
+| G | How does `nubia_db_game_keys` change when the game scene is switched in Light Strip? | `0` when off, `16` when on |
 
 #### Steps
 
-1. Checks A-G, with the results recorded in [How the tablet's LEDs work](LIGHT-STRIP.md).
+1. ~~Checks A-G~~ Done, details in [How the tablet's LEDs work](LIGHT-STRIP.md).
 2. Slots, multi-scene backup and state, with tests.
 3. Profile storage, with tests.
 4. Profile list and editor.
