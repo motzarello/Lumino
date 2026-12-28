@@ -1,17 +1,20 @@
 package io.github.motzarello.lumino.prototype
 
+import android.app.Application
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.motzarello.lumino.R
 import io.github.motzarello.lumino.led.LedCode
 import io.github.motzarello.lumino.led.LedColor
 import io.github.motzarello.lumino.led.LedEffect
@@ -27,7 +30,7 @@ import io.github.motzarello.lumino.ui.settings.SettingsItem
 import io.github.motzarello.lumino.ui.theme.LuminoTheme
 import kotlinx.coroutines.launch
 
-/** The real screens with made-up data, kept in memory only. Texts used only here are not translated. */
+/** The real screens with made-up data, kept in memory only. */
 class PrototypeActivity : ComponentActivity() {
     private val model: PrototypeModel by viewModels()
 
@@ -40,32 +43,35 @@ class PrototypeActivity : ComponentActivity() {
     }
 }
 
-class PrototypeModel : ViewModel(), LuminoActions {
+class PrototypeModel(application: Application) : AndroidViewModel(application), LuminoActions {
     val messages = SnackbarHostState()
     var state by mutableStateOf(
         LuminoUiState(
             onboarding = true,
             profiles = listOf(
-                profile("Serata giochi", LedColor.RED, LedEffect.FLOW, LedScene.GAME, LedScene.SOUND),
-                profile("Musica", LedColor.PURPLE, LedEffect.WAVE, LedScene.SOUND),
-                profile("Lettura", LedColor.ORANGE, LedEffect.STEADY),
-                profile("Ricarica notturna", LedColor.GREEN, LedEffect.BREATHE, LedScene.CHARGE, LedScene.COOL),
-                Profile("off", "Tutto spento", LedState.Off),
+                profile(text(R.string.proto_sample_games), LedColor.RED, LedEffect.FLOW, LedScene.GAME, LedScene.SOUND),
+                profile(text(R.string.proto_sample_music), LedColor.PURPLE, LedEffect.WAVE, LedScene.SOUND),
+                profile(text(R.string.proto_sample_reading), LedColor.ORANGE, LedEffect.STEADY),
+                profile(text(R.string.proto_sample_charging), LedColor.GREEN, LedEffect.BREATHE, LedScene.CHARGE, LedScene.COOL),
+                Profile("off", text(R.string.proto_sample_off), LedState.Off),
             ),
             adbCommand = "adb shell pm grant io.github.motzarello.lumino android.permission.WRITE_SECURE_SETTINGS",
-            version = "anteprima",
+            version = text(R.string.proto_version),
         ),
     )
         private set
 
-    val extraSettings = listOf(
-        SettingsItem(Icons.Rounded.Science, "Solo anteprima: simula Light Strip", "Mostra l'avviso delle luci cambiate") {
-            if (state.activeId == null) message("Applica prima un profilo") else state = state.copy(replaced = true)
+    /** Read again each time, in the current language. */
+    val extraSettings get() = listOf(
+        SettingsItem(Icons.Rounded.Science, text(R.string.proto_light_strip), text(R.string.proto_light_strip_text)) {
+            if (state.activeId == null) message(text(R.string.proto_apply_first)) else state = state.copy(replaced = true)
         },
-        SettingsItem(Icons.Rounded.Science, "Solo anteprima: togli il permesso", "Mostra le schermate senza permesso") {
+        SettingsItem(Icons.Rounded.Science, text(R.string.proto_no_permission), text(R.string.proto_no_permission_text)) {
             state = state.copy(permissionGranted = false, activeId = null, replaced = false)
         },
     )
+
+    private fun text(@StringRes id: Int) = getApplication<Application>().getString(id)
 
     private fun message(text: String) {
         messages.currentSnackbarData?.dismiss()
@@ -89,7 +95,7 @@ class PrototypeModel : ViewModel(), LuminoActions {
 
     override fun restore() {
         state = state.copy(activeId = null, replaced = false)
-        message("Anteprima: qui tornerebbero le luci originali")
+        message(text(R.string.proto_restore))
     }
 
     override fun save(profile: Profile) {
@@ -106,7 +112,7 @@ class PrototypeModel : ViewModel(), LuminoActions {
         )
     }
 
-    override fun tryOnTablet(look: LedState) = message("Anteprima: qui si accenderebbero i LED per qualche secondo")
+    override fun tryOnTablet(look: LedState) = message(text(R.string.proto_test))
 
     override fun grantPermission() {
         state = state.copy(permissionGranted = true)

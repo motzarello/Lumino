@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proto_sample_games">Serata giochi</string>
+    <string name="proto_sample_music">Musica</string>
+    <string name="proto_sample_reading">Lettura</string>
+    <string name="proto_sample_charging">Ricarica notturna</string>
+    <string name="proto_sample_off">Tutto spento</string>
+    <string name="proto_version">anteprima</string>
+    <string name="proto_light_strip">Solo anteprima: simula Light Strip</string>
+    <string name="proto_light_strip_text">Mostra l\'avviso di luci modificate</string>
+    <string name="proto_apply_first">Applica prima un profilo</string>
+    <string name="proto_no_permission">Solo anteprima: rimuovi il permesso</string>
+    <string name="proto_no_permission_text">Mostra le schermate senza permesso</string>
+    <string name="proto_restore">Anteprima: verrebbero ripristinate le luci originali</string>
+    <string name="proto_test">Anteprima: i LED si accenderebbero per cinque secondi</string>
+</resources>

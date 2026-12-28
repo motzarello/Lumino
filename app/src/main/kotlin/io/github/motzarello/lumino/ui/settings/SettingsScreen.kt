@@ -1,5 +1,7 @@
 package io.github.motzarello.lumino.ui.settings
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,8 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
-import io.github.motzarello.lumino.ui.common.Restore
-import io.github.motzarello.lumino.ui.common.School
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -25,20 +25,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import io.github.motzarello.lumino.R
 import io.github.motzarello.lumino.led.LedState
 import io.github.motzarello.lumino.ui.LuminoActions
 import io.github.motzarello.lumino.ui.LuminoUiState
 import io.github.motzarello.lumino.ui.common.CollapsingTitle
 import io.github.motzarello.lumino.ui.common.ContentWindow
+import io.github.motzarello.lumino.ui.common.Language
+import io.github.motzarello.lumino.ui.common.Restore
 import io.github.motzarello.lumino.ui.common.RowGroup
 import io.github.motzarello.lumino.ui.common.RowIcon
 import io.github.motzarello.lumino.ui.common.RowTitle
 import io.github.motzarello.lumino.ui.common.RowsCorner
+import io.github.motzarello.lumino.ui.common.School
 import io.github.motzarello.lumino.ui.common.ScreenMargin
 import io.github.motzarello.lumino.ui.common.WideTitle
 import io.github.motzarello.lumino.ui.common.rowShapes
@@ -131,7 +137,15 @@ private fun AppRows(actions: LuminoActions, extra: List<SettingsItem>) = RowGrou
         stringResource(R.string.ui_settings_intro_text),
         actions::showOnboarding,
     )
-    val rows = listOf(intro) + extra
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val language = SettingsItem(
+        Icons.Rounded.Language,
+        stringResource(R.string.ui_settings_language),
+        // The name of the language in that language, as in the list of the system.
+        locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) },
+    ) { context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, "package:${context.packageName}".toUri())) }
+    val rows = listOf(language, intro) + extra
     rows.forEachIndexed { index, row -> Item(row, index, rows.size) }
 }
 

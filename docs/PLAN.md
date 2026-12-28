@@ -95,7 +95,7 @@ Status: steps 1 to 5 complete. It covers profiles created by the user, the syste
 - Profiles and the active profile's `id` are saved in one JSON document with its own version number, in DataStore. If the document cannot be read, Lumino reports it and does not replace it.
 - Editing the active profile applies it again, unless its lights were changed outside Lumino. Deleting it restores the original lights first.
 - The lights change before the profile is saved: an edit the tablet refuses is not kept.
-- **Try on the tablet** shows a look for five seconds in every scene except games, then puts back exactly what was there. What it replaces is saved on disk, so it comes back at the next start if the app is closed halfway.
+- **Test on tablet** shows a look for five seconds in every scene except games, then puts back exactly what was there. What it replaces is saved on disk, so it comes back at the next start if the app is closed halfway.
 
 #### Scenes
 
@@ -151,9 +151,9 @@ Lumino compares the values it last wrote with the current ones when the app or t
 |---|---|---|
 | None | No active profile | Profiles only |
 | Active | Every covered scene holds the values Lumino wrote | The profile is marked as active |
-| Replaced | At least one covered scene differs | "Changed outside Lumino", with **Apply again** and **Keep the current lights** |
+| Replaced | At least one covered scene differs | "Lights modified outside Lumino", with **Reapply** and **Keep** |
 
-**Keep the current lights** leaves the changed scenes as they are, restores the others and leaves no active profile. If `GAME` was changed, `lighting_config_game` is set to the same code, so that the old one does not come back at boot.
+**Keep** leaves the changed scenes as they are, restores the others and leaves no active profile. If `GAME` was changed, `lighting_config_game` is set to the same code, so that the old one does not come back at boot.
 
 An interrupted write also ends up as Replaced, so it needs no separate handling.
 
@@ -204,8 +204,8 @@ Run on 28 December 2026 over Wi-Fi ADB, because with the cable connected `CHARGE
 | 1 | Create a profile covering `SOUND`, then play music | The profile's color stays |
 | 2 | Same with a game, the charger and cooling | The profile's color stays. While charging, the effect may differ |
 | 3 | Switch to a profile that covers only `COLOR` | The other scenes show their original colors again |
-| 4 | Open Lighting mode in Light Strip, then Lumino | Lumino shows "Changed outside Lumino" |
-| 5 | Choose **Apply again**, then repeat test 4 with **Keep the current lights** | The profile comes back; then the Light Strip color stays |
+| 4 | Open Lighting mode in Light Strip, then Lumino | Lumino shows "Lights modified outside Lumino" |
+| 5 | Choose **Reapply**, then repeat test 4 with **Keep** | The profile comes back; then the Light Strip color stays |
 | 6 | Reboot with a profile covering `GAME`, then start a game | The profile's color shows in the game |
 | 7 | Restore | Every changed setting matches the copy taken before the test |
 | 8 | Switch profiles from the tile with the app closed | The LEDs change right away |

@@ -43,6 +43,11 @@ android {
         }
     }
 
+    // Lists the languages of the app in the system settings, from the values-* folders.
+    androidResources {
+        generateLocaleConfig = true
+    }
+
     buildFeatures {
         compose = true
         aidl = true

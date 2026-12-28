@@ -1,32 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Lumino</string>
-    <string name="device_unsupported">Lumino works only on the REDMAGIC Astra 2. On other models the same codes turn on different colors.</string>
-    <string name="lights_off">The lights are turned off in the tablet settings, under Light Strip. Profiles are visible only when they are on.</string>
+    <string name="device_unsupported">Lumino is compatible only with the REDMAGIC Astra 2. On other models, the same codes produce different colors.</string>
+    <string name="lights_off">The lights are disabled in the tablet settings, under Light Strip. Profiles are visible only when the lights are enabled.</string>
     <string name="profile_red">Red</string>
     <string name="profile_blue">Blue</string>
     <string name="profile_off">Off</string>
     <string name="restored">Original lights restored</string>
-    <string name="trying">On trial for five seconds</string>
-    <string name="grant_done">Permission granted. Shizuku can be stopped</string>
+    <string name="trying">Test active for five seconds</string>
+    <string name="grant_done">Permission granted. Shizuku is no longer required</string>
     <string name="grant_not_running">Shizuku is not running</string>
-    <string name="grant_denied">Access denied. Lumino has to be allowed in the Shizuku app</string>
-    <string name="grant_failed">Permission not granted. A computer can be used instead</string>
+    <string name="grant_denied">Access denied. Authorize Lumino in the Shizuku app</string>
+    <string name="grant_failed">Permission not granted. A computer can be used as an alternative</string>
     <string name="grant_not_yet">The permission has not been granted yet</string>
-    <string name="error_permission">The permission to change the lights is missing</string>
-    <string name="error_write">The system did not accept the change. The lights are the same as before</string>
-    <string name="error_no_backup">The lights are already the original ones</string>
-    <string name="error_storage">The profiles could not be saved</string>
-    <string name="problem_profiles">The saved profiles cannot be read. Lumino will not replace them.</string>
-    <string name="problem_missing">Light Strip has no saved settings yet. It has to be opened once from the tablet settings, choosing a color.</string>
-    <string name="problem_version">A system update changed how the lights are saved. Lumino will not change anything until it is updated.</string>
-    <string name="problem_read_denied">The system does not let Lumino read the light settings.</string>
-    <string name="problem_game_switch">The switch of the game lights has an unknown value: profiles cannot cover games.</string>
-    <string name="problem_backup">The saved original lights cannot be read. Lumino will not change anything.</string>
-    <string name="problem_malformed">The light settings are not in the expected format. Lumino will not change anything.</string>
+    <string name="error_permission">The permission to modify the lights has not been granted</string>
+    <string name="error_write">The system rejected the request. The lights have not been modified</string>
+    <string name="error_no_backup">The original lights are already active</string>
+    <string name="error_storage">Unable to save the profiles</string>
+    <string name="problem_profiles">Unable to read the saved profiles. They will not be overwritten.</string>
+    <string name="problem_missing">Light Strip has no saved settings. Open it from the tablet settings and select a color.</string>
+    <string name="problem_version">A system update modified the format of the light settings. Changes are disabled until Lumino is updated.</string>
+    <string name="problem_read_denied">The system does not allow Lumino to read the light settings.</string>
+    <string name="problem_game_switch">The setting for the game lights has an unknown value. Profiles cannot include games.</string>
+    <string name="problem_backup">Unable to read the saved original lights. Changes are disabled.</string>
+    <string name="problem_malformed">The light settings have an unexpected format. Changes are disabled.</string>
     <!-- Under the name of the tile: longer than about 11 letters, it scrolls. -->
-    <string name="tile_none">Not active</string>
-    <string name="tile_replaced">Changed</string>
+    <string name="tile_none">Inactive</string>
+    <string name="tile_replaced">Modified</string>
     <string name="tile_setup">Set up</string>
-    <string name="tile_problem">To check</string>
+    <string name="tile_problem">Verify</string>
 </resources>

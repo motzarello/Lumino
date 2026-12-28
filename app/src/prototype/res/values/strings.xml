@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Lumino anteprima</string>
+    <string name="proto_sample_games">Game night</string>
+    <string name="proto_sample_music">Music</string>
+    <string name="proto_sample_reading">Reading</string>
+    <string name="proto_sample_charging">Night charging</string>
+    <string name="proto_sample_off">All off</string>
+    <string name="proto_version">preview</string>
+    <string name="proto_light_strip">Preview only: simulate Light Strip</string>
+    <string name="proto_light_strip_text">Shows the notice about modified lights</string>
+    <string name="proto_apply_first">Apply a profile first</string>
+    <string name="proto_no_permission">Preview only: remove the permission</string>
+    <string name="proto_no_permission_text">Shows the screens without the permission</string>
+    <string name="proto_restore">Preview: the original lights would be restored</string>
+    <string name="proto_test">Preview: the LEDs would turn on for five seconds</string>
 </resources>

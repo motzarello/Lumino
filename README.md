@@ -54,6 +54,14 @@ Each GitHub Actions run signs the APK with a different debug key, so Android ref
 
 The permission survives a reboot. You can stop Shizuku afterwards.
 
+## Languages
+
+English is the base language, in `app/src/main/res/values`. Italian is the first translation, in `values-it`. The app follows the language of the tablet, and another one can be chosen from its settings.
+
+To add a language, copy the `strings*.xml` files to a new `values-*` folder and translate them. The app and the system settings list it by themselves, and a test fails if a text is missing. Do not translate the texts marked as `translatable="false"`.
+
+Texts are professional, not colloquial. In Italian, actions use the imperative: "Salva", "Elimina", "Modifica".
+
 ## Testing
 
 Unplug the charger and turn off cooling before you start: their scenes take precedence over a profile that does not cover them. The [plan](docs/PLAN.md#phase-2-tests) has the full test list.
