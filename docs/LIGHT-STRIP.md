@@ -63,7 +63,7 @@ The hidden colors have been tested only with the steady effect. For other effect
 
 The trail has a light blue physical base, visible even when the LEDs are off. This is the most likely reason why red, pink and orange look worse, but it is not confirmed.
 
-With red active, opening Lighting mode in Light Strip selects Random and the LEDs leave red. The first Light Strip screen does not change them. *Tested*, but whether Random is also saved is unknown.
+With red active, opening Lighting mode in Light Strip replaces the saved code with Random (`201`) right away, without touching anything. The `COLOR` switch stays on. The first Light Strip screen changes nothing. *Tested*
 
 **Warning:** the service converts the code to a number without handling errors. A malformed code can crash `system_server` and, if it is saved in the settings, the crash may repeat at every boot. *Read*
 
@@ -75,7 +75,7 @@ With red active, opening Lighting mode in Light Strip selects Random and the LED
 | `led_light_dazzling_enable` | Switch for Lighting mode (`COLOR`) |
 | `switch_main_lamp_enable` | Main switch for all lights |
 | `lighting_config_game` | Code of the game scene |
-| `nubia_db_game_keys` | Switch for the game scene |
+| `nubia_db_game_keys` | Switch for the game scene. Reads `16` on the tablet with the scene enabled, so it is not a plain on/off value |
 
 At boot, the service takes the game scene code from `lighting_config_game` and ignores the one in the JSON. To change it permanently, update both. *Read*
 
@@ -96,6 +96,7 @@ When several scenes are active, the service shows the one with the highest prior
 | 1 | `COOL`, cooling |
 | 0 | `COLOR`, Lighting mode |
 
+- The saved configuration contains 8 of these scenes: `CALLS` and `GAME_HIGH` are missing. *Tested*
 - During a game, only scenes with priority 5 or higher count.
 - While charging, the system keeps the color but forces the effect: breathe while charging, steady at 100%.
 - If the light-saving option is on, the LEDs turn off below 20% battery.

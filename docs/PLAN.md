@@ -75,17 +75,135 @@ Run on 28 December 2026, firmware `REDMAGICOS11.5.15MR_NP06J_EU`. All required t
 | 9 | Passed: all five settings read over ADB match the copy taken before installing Lumino |
 | 10 | Passed |
 
-**Still to check:** whether the Lighting mode screen saves Random or only shows it.
+A later check showed that the Lighting mode screen also saves Random, as soon as it opens. See [Code format](LIGHT-STRIP.md#code-format).
 
 ### Phase 2: real profiles
 
-- Create and edit profiles: name, color, effect, zone.
-- Choose which system scenes a profile applies to, including the game scene and its two keys.
-- Extend the backup to every scene that is changed.
-- Quick Settings tile to switch profiles.
-- Test the hidden colors with the other effects, and the multicolor codes `102`-`108`.
+Status: designed, not started. It covers profiles created by the user, the system scenes they apply to, and a Quick Settings tile. Nothing runs in the background yet.
 
-**Done when** a profile stays visible during games, audio, charging and cooling, if the user chose so.
+#### Profiles
+
+| Field | Contents |
+|---|---|
+| `id` | Generated once, never shown |
+| `name` | Free text. Only stored and displayed, never part of a code |
+| `look` | Off, or zone + effect + color |
+| `scenes` | System scenes the profile also covers. `COLOR` is always included |
+
+- Red, Blue and Off become ordinary profiles, created at first launch, that can be edited or deleted.
+- The editor offers only combinations known to light up. The list is a table in the code, filled in by the checks below.
+- Profiles and the active profile's `id` are saved in one JSON document with its own version number, in DataStore.
+- Editing the active profile applies it again. Deleting it restores the original lights first.
+
+#### Scenes
+
+The configuration read from the tablet has 8 scenes. `CALLS` and `GAME_HIGH` are not among them, so Lumino leaves them alone.
+
+| Scenes | In the editor |
+|---|---|
+| `COLOR` | Always on, not shown as a choice |
+| `GAME`, `SOUND`, `CHARGE`, `COOL` | Optional, off by default |
+| `MISS`, `ALARM`, `TALKING` | Not offered: they are alerts, and a profile would hide them |
+
+- A covered scene gets the profile's code and is enabled. With an Off profile it is disabled.
+- `COLOR` also needs `led_light_dazzling_enable`, and `GAME` also needs `lighting_config_game`, which the system reads at boot.
+- `nubia_db_game_keys` holds `16` on the tablet, not a plain on/off value. Lumino does not write it until its meaning is known.
+- While charging, the system keeps the color but chooses the effect. The editor says so next to `CHARGE`.
+
+#### Backup
+
+The backup is split into **slots**: one for each scene (code and enabled state) and one for each separate key. It holds exactly the slots Lumino is overriding at that moment.
+
+Applying a profile decides the value of each slot:
+
+| Slot | New value |
+|---|---|
+| Covered by the profile | The profile's value. The original is saved first, unless it already is |
+| Not covered, but in the backup | The original, then the slot leaves the backup |
+| Neither | Untouched |
+
+So moving from a profile that covers `GAME` to one that does not gives games their original color back.
+
+Order of operations:
+
+1. Read the configuration once and compute every new value.
+2. Save the backup and the values about to be written.
+3. Write all scenes in a single JSON update and read it back.
+4. Write the separate keys.
+5. If any step fails or throws, put everything back. Slots added to the backup by this attempt are dropped once their original value is confirmed.
+
+**Restore** puts back every slot in the backup, whoever changed it last, and leaves no active profile.
+
+The phase 1 backup is not converted: restore before updating from 0.1.0.
+
+#### Overwrites
+
+Opening Lighting mode in Light Strip saves Random over the profile. Lumino cannot tell this apart from a color chosen there on purpose, so it **never reapplies by itself** in this phase.
+
+Lumino compares the values it last wrote with the current ones when the app or the tile becomes visible, and while they stay visible.
+
+| State | Meaning | Shown |
+|---|---|---|
+| None | No active profile | Profiles only |
+| Active | Every slot holds the value Lumino wrote | The profile is marked as active |
+| Replaced | At least one slot differs | "Changed outside Lumino", with **Apply again** and **Keep the current lights** |
+
+**Keep the current lights** accepts the new values of the changed slots as the originals, restores the other slots and leaves no active profile.
+
+An interrupted write also ends up as Replaced, so it needs no separate handling.
+
+#### Tile
+
+A tap opens a short list of profiles plus Restore. The tile shows the active profile's name, or that it was replaced. Without the permission, or on an unsupported device, it opens the app.
+
+#### Code structure
+
+| Path | Change |
+|---|---|
+| `led/` | `SceneConfig` handles any scene. `LedRepository` works on slots and also reports the state |
+| `profiles/` | New: profile model, storage, table of working combinations |
+| `tile/` | New: Quick Settings tile |
+| `ui/` | One file per screen: permission, profile list, editor |
+
+The app and the tile share a single `LedRepository`, created in the `Application` class. It runs one change at a time. The project stays a single Gradle module, without a dependency injection library.
+
+#### Checks before writing code
+
+Use ADB over Wi-Fi: with the cable connected, `CHARGE` hides `COLOR`. Save the original values first and put them back at the end.
+
+| # | Question | If the answer is no |
+|---|---|---|
+| A | Does a code written to `SOUND`, `CHARGE` and `COOL` show up right away? | Look for a separate switch, as for `COLOR` |
+| B | Does a code written to `GAME` and `lighting_config_game` show up in a game, and after a reboot? | Leave `GAME` out of this phase |
+| C | Does disabling a scene turn the LEDs off when `COLOR` is off too? | Off profiles cover only `COLOR` |
+| D | Does Light Strip leave the other scenes alone when it is opened? | Extend the overwrite notes |
+| E | Which hidden colors light up with the 8 effects other than steady? | Leave those combinations out |
+| F | Do `102`-`108` light up with steady? | Leave them out |
+| G | How does `nubia_db_game_keys` change when the game scene is switched in Light Strip? | Keep not writing it, and offer `GAME` only when it is already on |
+
+#### Steps
+
+1. Checks A-G, with the results recorded in [How the tablet's LEDs work](LIGHT-STRIP.md).
+2. Slots, multi-scene backup and state, with tests.
+3. Profile storage, with tests.
+4. Profile list and editor.
+5. Quick Settings tile.
+6. Tests on the tablet.
+
+#### Phase 2 tests
+
+| # | Test | Expected result |
+|---|---|---|
+| 1 | Create a profile covering `SOUND`, then play music | The profile's color stays |
+| 2 | Same with a game, the charger and cooling | The profile's color stays. While charging, the effect may differ |
+| 3 | Switch to a profile that covers only `COLOR` | The other scenes show their original colors again |
+| 4 | Open Lighting mode in Light Strip, then Lumino | Lumino shows "Changed outside Lumino" |
+| 5 | Choose **Apply again**, then repeat test 4 with **Keep the current lights** | The profile comes back; then the Light Strip color stays |
+| 6 | Reboot with a profile covering `GAME`, then start a game | The profile's color shows in the game |
+| 7 | Restore | Every changed setting matches the copy taken before the test |
+| 8 | Switch profiles from the tile with the app closed | The LEDs change right away |
+
+**Done when** all these tests pass and a profile stays visible during games, audio, charging and cooling, if the user chose so.
 
 ### Phase 3: automatic switching
 
@@ -121,7 +239,7 @@ Switching by time, charging or headphones will be considered after phase 4.
 |---|---|
 | Invalid code saved in the settings, crashing at every boot | Codes only from known values, format check before writing, read back afterwards |
 | An update changes the format | Version check: the app does not write and says so |
-| Light Strip overwrites the profile | Confirmed by test 7 when the Lighting mode screen is opened. Apply the profile again; in phase 3 the service can do it |
+| Light Strip overwrites the profile | Confirmed by test 7 when the Lighting mode screen is opened. From phase 2 Lumino reports it and lets the user apply the profile again or keep the change |
 | Light Strip crashes on a color it does not list | Did not happen with red (test 6). Restoring from Lumino puts the original code back |
 | REDMAGIC OS kills the background service | Foreground service and battery optimization exemption |
 | The manufacturer blocks `pm grant` for this permission | Test 2, with both Shizuku and ADB |
@@ -129,5 +247,7 @@ Switching by time, charging or headphones will be considered after phase 4.
 
 ## Open decisions
 
-1. **Activities and colors:** which ones to tell apart. Needed for phase 2.
-2. **License:** to be chosen before the repository goes public.
+1. **Activities and colors:** which ones to tell apart. It decides the profiles created at first launch and which checks come first; the design does not depend on it.
+2. **Alerts:** whether profiles may also cover notifications, alarms and internet calls. Proposed: no.
+3. **Signing key:** whether to bring the stable key forward from phase 4 to the start of phase 2. Proposed: yes, because changing key later means uninstalling, which loses the permission, the profiles and the backup.
+4. **License:** to be chosen before the repository goes public.
