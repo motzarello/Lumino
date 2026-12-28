@@ -46,7 +46,6 @@ import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -69,20 +68,18 @@ import io.github.motzarello.lumino.ui.LuminoActions
 import io.github.motzarello.lumino.ui.LuminoUiState
 import io.github.motzarello.lumino.ui.common.AutoAwesome
 import io.github.motzarello.lumino.ui.common.CheckSwitch
-import io.github.motzarello.lumino.ui.common.CollapsingTitle
 import io.github.motzarello.lumino.ui.common.ContentWindow
 import io.github.motzarello.lumino.ui.common.RowIcon
 import io.github.motzarello.lumino.ui.common.RowTitle
 import io.github.motzarello.lumino.ui.common.RowsCorner
 import io.github.motzarello.lumino.ui.common.ScreenMargin
 import io.github.motzarello.lumino.ui.common.SectionLabel
-import io.github.motzarello.lumino.ui.common.WideTitle
+import io.github.motzarello.lumino.ui.common.MainTitle
 import io.github.motzarello.lumino.ui.common.rowShapes
 import io.github.motzarello.lumino.ui.common.withTap
 import io.github.motzarello.lumino.ui.profiles.NoticeCard
 import io.github.motzarello.lumino.ui.profiles.ProfileBadge
 import io.github.motzarello.lumino.ui.profiles.ReplacedCard
-import io.github.motzarello.lumino.ui.theme.HeaderTitleStyle
 import io.github.motzarello.lumino.ui.theme.cardColor
 
 /**
@@ -124,7 +121,7 @@ fun AutomationScreen(
                 listState,
                 PaddingValues(bottom = bottom + 16.dp),
                 Modifier.width(360.dp).padding(top = padding.calculateTopPadding()).clip(ContentWindow(0.dp, 0.dp, RowsCorner)),
-            ) { WideTitle(title) }
+            ) { MainTitle(title) }
             if (shown == null) {
                 Explanation(Modifier.weight(1f).padding(top = padding.calculateTopPadding(), bottom = bottom))
             } else {
@@ -145,15 +142,12 @@ fun AutomationScreen(
             }
         }
     } else {
-        CollapsingTitle(
-            title, HeaderTitleStyle, padding.calculateTopPadding(), listState, ContentWindow(ScreenMargin, ScreenMargin, RowsCorner),
-        ) {
-            AutomationList(
-                automation, state, actions, null, { editing = it }, { explaining = true },
-                listState,
-                PaddingValues(ScreenMargin, 0.dp, ScreenMargin, padding.calculateBottomPadding()),
-            )
-        }
+        AutomationList(
+            automation, state, actions, null, { editing = it }, { explaining = true },
+            listState,
+            PaddingValues(ScreenMargin, 0.dp, ScreenMargin, padding.calculateBottomPadding()),
+            Modifier.padding(top = padding.calculateTopPadding()).clip(ContentWindow(ScreenMargin, ScreenMargin, RowsCorner)),
+        ) { MainTitle(title) }
         links.find { it.app.packageName == editing }?.let { EditSheet(it, automation, state, actions) { editing = null } }
     }
     if (adding) NewLinkSheet(automation, state, actions, onAdded) { selected = it }
@@ -408,21 +402,9 @@ private fun BackgroundDialog(onDismiss: () -> Unit, onDone: () -> Unit) {
 
 @Composable
 private fun ComingSoonScreen(title: String, wide: Boolean, padding: PaddingValues) {
-    if (wide) {
-        Column(Modifier.padding(padding)) {
-            WideTitle(title)
-            Explanation(Modifier.weight(1f), soon = true)
-        }
-    } else {
-        val scroll = rememberScrollState()
-        CollapsingTitle(
-            title, HeaderTitleStyle, padding.calculateTopPadding(), scroll, ContentWindow(ScreenMargin, ScreenMargin, RowsCorner),
-        ) {
-            Explanation(
-                Modifier.verticalScroll(scroll).padding(horizontal = 24.dp).padding(bottom = padding.calculateBottomPadding()),
-                soon = true,
-            )
-        }
+    Column(Modifier.padding(padding).padding(horizontal = if (wide) 0.dp else ScreenMargin)) {
+        MainTitle(title)
+        Explanation(Modifier.weight(1f).padding(horizontal = 8.dp), soon = true)
     }
 }
 

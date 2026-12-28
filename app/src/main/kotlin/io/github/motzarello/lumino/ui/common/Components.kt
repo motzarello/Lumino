@@ -292,9 +292,9 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Large title of a main screen in a wide window, where it does not shrink. */
+/** Large title of a main screen. It scrolls away with the content. */
 @Composable
-fun WideTitle(text: String, modifier: Modifier = Modifier) {
+fun MainTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
         // In line with the header and the LEDs of the profile next to the list.

@@ -25,7 +25,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
@@ -120,12 +119,11 @@ internal fun LinkPage(
 }
 
 @Composable
-private fun LinkHeader(app: AppEntry, start: @Composable () -> Unit = {}, end: @Composable () -> Unit) = Row(
+private fun LinkHeader(app: AppEntry, end: @Composable () -> Unit = {}) = Row(
     Modifier.fillMaxWidth().heightIn(min = 64.dp),
     horizontalArrangement = Arrangement.spacedBy(16.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    start()
     AppIcon(app, 48.dp)
     Text(
         app.name,
@@ -284,6 +282,7 @@ internal fun NewLinkSheet(
         }
         onDismiss()
     }) { close ->
+        // Back to the apps with the gesture of the system: a sheet has no Back button.
         BackHandler(enabled = app != null) { packageName = null }
         AnimatedContent(
             app,
@@ -300,12 +299,7 @@ internal fun NewLinkSheet(
                 }
             } else {
                 Column(Modifier.padding(horizontal = ScreenMargin)) {
-                    LinkHeader(
-                        shown,
-                        start = {
-                            CircleButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.ui_back), { packageName = null })
-                        },
-                    ) {}
+                    LinkHeader(shown)
                     ProfileChoice(shown, profileId.orEmpty(), state, actions, { profileId = it }, 8.dp)
                     HeroButton(
                         text = stringResource(R.string.ui_save),

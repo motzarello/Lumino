@@ -71,7 +71,6 @@ import io.github.motzarello.lumino.ui.automation.AutomationScreen
 import io.github.motzarello.lumino.ui.common.ActionButton
 import io.github.motzarello.lumino.ui.common.AutoAwesome
 import io.github.motzarello.lumino.ui.common.BarTab
-import io.github.motzarello.lumino.ui.common.CollapsingTitle
 import io.github.motzarello.lumino.ui.common.ContentWindow
 import io.github.motzarello.lumino.ui.common.FloatingBar
 import io.github.motzarello.lumino.ui.common.FloatingBarFade
@@ -82,7 +81,7 @@ import io.github.motzarello.lumino.ui.common.RowsCorner
 import io.github.motzarello.lumino.ui.common.ScreenMargin
 import io.github.motzarello.lumino.ui.common.SideBar
 import io.github.motzarello.lumino.ui.common.SideBarSpace
-import io.github.motzarello.lumino.ui.common.WideTitle
+import io.github.motzarello.lumino.ui.common.MainTitle
 import io.github.motzarello.lumino.ui.common.withTap
 import io.github.motzarello.lumino.ui.profiles.ProfileDetail
 import io.github.motzarello.lumino.ui.profiles.ProfileList
@@ -90,7 +89,6 @@ import io.github.motzarello.lumino.ui.profiles.defaultCode
 import io.github.motzarello.lumino.ui.profiles.label
 import io.github.motzarello.lumino.ui.settings.SettingsItem
 import io.github.motzarello.lumino.ui.settings.SettingsScreen
-import io.github.motzarello.lumino.ui.theme.HeaderTitleStyle
 import io.github.motzarello.lumino.ui.theme.slideAndFade
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -340,7 +338,7 @@ private fun WideApp(
                         .width(360.dp)
                         .padding(top = insets.calculateTopPadding())
                         .clip(ContentWindow(0.dp, 0.dp, RowsCorner)),
-                    title = { WideTitle(stringResource(R.string.ui_nav_profiles)) },
+                    title = { MainTitle(stringResource(R.string.ui_nav_profiles)) },
                 )
                 Spacer(Modifier.width(24.dp))
                 if (profile != null) {
@@ -480,24 +478,20 @@ private fun MainScreen(
     Box(Modifier.fillMaxSize()) {
         Destinations(navigation.destination, vertical = false) { destination ->
             when (destination) {
-                Destination.PROFILES -> CollapsingTitle(
-                    stringResource(R.string.ui_nav_profiles),
-                    HeaderTitleStyle,
-                    insets.calculateTopPadding(),
-                    listState,
-                    ContentWindow(ScreenMargin, ScreenMargin, RowsCorner),
-                ) {
-                    ProfileList(
-                        state = state,
-                        actions = actions,
-                        selectedId = null,
-                        created = navigation.created,
-                        onShown = { navigation.created = null },
-                        onOpen = navigation::open,
-                        listState = listState,
-                        padding = PaddingValues(ScreenMargin, 0.dp, ScreenMargin, padding.calculateBottomPadding()),
-                    )
-                }
+                Destination.PROFILES -> ProfileList(
+                    state = state,
+                    actions = actions,
+                    selectedId = null,
+                    created = navigation.created,
+                    onShown = { navigation.created = null },
+                    onOpen = navigation::open,
+                    listState = listState,
+                    padding = PaddingValues(ScreenMargin, 0.dp, ScreenMargin, padding.calculateBottomPadding()),
+                    modifier = Modifier
+                        .padding(top = insets.calculateTopPadding())
+                        .clip(ContentWindow(ScreenMargin, ScreenMargin, RowsCorner)),
+                    title = { MainTitle(stringResource(R.string.ui_nav_profiles)) },
+                )
                 Destination.AUTOMATION -> Automations(automation, state, actions, navigation, wide = false, padding)
                 Destination.SETTINGS -> SettingsScreen(state, actions, wide = false, padding, extraSettings)
             }
