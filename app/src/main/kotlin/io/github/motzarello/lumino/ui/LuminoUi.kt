@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import io.github.motzarello.lumino.led.LedState
 import io.github.motzarello.lumino.profiles.Profile
+import io.github.motzarello.lumino.ui.automation.Automation
 import io.github.motzarello.lumino.ui.onboarding.OnboardingScreen
 import io.github.motzarello.lumino.ui.settings.SettingsItem
 
@@ -60,6 +61,7 @@ fun LuminoRoot(
     actions: LuminoActions,
     messages: SnackbarHostState,
     extraSettings: List<SettingsItem> = emptyList(),
+    automation: Automation? = null,
 ) {
     val motion = MaterialTheme.motionScheme
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -72,7 +74,7 @@ fun LuminoRoot(
             },
             label = "start",
         ) { onboarding ->
-            if (onboarding) OnboardingScreen(state, actions, messages) else LuminoApp(state, actions, messages, extraSettings)
+            if (onboarding) OnboardingScreen(state, actions, messages) else LuminoApp(state, actions, messages, extraSettings, automation)
         }
     }
 }

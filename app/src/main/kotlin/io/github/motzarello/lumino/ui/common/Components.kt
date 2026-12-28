@@ -323,9 +323,10 @@ fun RowTitle(text: String) =
 
 /** Every switch of the app: a check in the thumb when it is on. The row around it is the control. */
 @Composable
-fun CheckSwitch(checked: Boolean) = Switch(
+fun CheckSwitch(checked: Boolean, enabled: Boolean = true) = Switch(
     checked = checked,
     onCheckedChange = null,
+    enabled = enabled,
     thumbContent = if (checked) {
         { Icon(Icons.Rounded.Check, contentDescription = null, Modifier.size(SwitchDefaults.IconSize)) }
     } else {

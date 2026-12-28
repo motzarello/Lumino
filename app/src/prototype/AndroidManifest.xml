@@ -10,6 +10,14 @@
         android:name="moe.shizuku.manager.permission.API_V23"
         tools:node="remove" />
 
+    <!-- To list the apps that can be opened, with their real names and icons. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application>
         <activity
             android:name="io.github.motzarello.lumino.ui.MainActivity"

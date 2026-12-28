@@ -16,4 +16,9 @@
     <string name="proto_drawing">Solo anteprima: illustrazione</string>
     <string name="proto_drawing_detailed">Dettagliata</string>
     <string name="proto_drawing_simple">Semplificata</string>
+    <string name="proto_interrupt">Solo anteprima: interrompi l\'automazione</string>
+    <string name="proto_interrupt_text">Mostra l\'avviso di interruzione</string>
+    <string name="proto_automation_first">Attiva prima l\'automazione</string>
+    <string name="proto_automation_reset">Solo anteprima: azzera l\'automazione</string>
+    <string name="proto_automation_reset_text">Rimuove associazioni e configurazione</string>
 </resources>
