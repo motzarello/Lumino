@@ -59,7 +59,7 @@ A configuration applies the same effect and the same color to every zone it list
 | `102`-`108` multicolor | no | On, a different color for each LED |
 | `201` random | yes | Cycles through colors `004` to `008`. The system sends them one at a time, about ten seconds each |
 
-Red, pink and orange also work with the 8 other effects: the driver loads the effect file for both zones. With color `009`, used as a control, it does not. *Tested* through the driver log. The multicolor codes were tried only with steady light.
+Red, pink and orange also work with the 8 other effects: the driver loads the effect file for both zones. With color `009`, used as a control, it does not. *Tested* through the driver log. Lumino uses the multicolor codes only with steady light, the only effect tried on purpose. While charging, the system switched `101` and `104` to breathe by itself: the driver loaded both effect files for both zones, and the LEDs pulsed. The other effects and multicolor codes are still to be tried. *Tested*
 
 The trail has a light blue physical base, visible even when the LEDs are off. This is the most likely reason why red, pink and orange look worse, but it is not confirmed.
 

@@ -250,7 +250,7 @@ Opening an app shows the profile linked to it. Leaving it brings back the profil
 | A linked app comes to the front | Its profile is applied |
 | Any other app, or the home screen | The main profile comes back |
 | Quick settings, notifications, keyboard, permission dialogs, Lumino itself | Nothing changes |
-| Two apps side by side | The one used last counts |
+| Two apps side by side | The one opened last counts. Moving between the two is not reported by the system |
 | The screen turns off | Checks stop, and start again when it turns on |
 | The new profile is already in use | Nothing is written |
 | A profile is being tried on the tablet | Automation waits for the end of the trial |
@@ -272,7 +272,7 @@ Opening an app shows the profile linked to it. Leaving it brings back the profil
 
 Chosen: usage access, reading only the new "activity resumed" events every 2 seconds while the screen is on. The accessibility service remains the fallback if delay or battery use is unacceptable.
 
-- The permission, `PACKAGE_USAGE_STATS`, has the same `development` protection as `WRITE_SECURE_SETTINGS`. The Shizuku step, or one more ADB command, should therefore grant both. *To be checked on the tablet, test A.*
+- The permission, `PACKAGE_USAGE_STATS`, has the same `development` protection as `WRITE_SECURE_SETTINGS`. The Shizuku step, or one more ADB command, can therefore grant both. Checked on the tablet with ADB (test A).
 - Otherwise the user grants it in the system settings. Since Android 15 this can require **Allow restricted settings** for apps installed from an APK.
 - The tablet already records these events: each one has the package and the time.
 - The global key `game_app_foreground` exists, but it only covers games, so it is not used.
@@ -280,9 +280,13 @@ Chosen: usage access, reading only the new "activity resumed" events every 2 sec
 #### Service
 
 - A foreground service of type `specialUse`: none of the other types describes this work. It runs only with automation on and at least one link.
-- It starts from the app, after a reboot and after an update of Lumino. The restriction of Android 15 on services started at boot does not cover this type.
+- It starts from the app and after an update of Lumino. After a reboot the system may withhold it, as explained below. The restriction of Android 15 on services started at boot does not cover this type.
 - Its notification is silent and shows the app and the profile in use, with **Pause**. Without the permission for notifications the service works anyway.
-- REDMAGIC OS may still close it: the automation page explains how to exclude Lumino from battery optimization. The next start checks which app is in front and corrects the lights.
+- **Game Space closes it when a game starts**, together with the other apps in the background, unless **Background running** is set to **Allowed** for Lumino. The page is in the system settings: Lumino, Battery usage, Battery optimization. The standard Android exemption from battery optimization is not enough.
+- **The system also withholds the start** after an update of Lumino, unless **Auto-start** and **Secondary launch**, on the same page, are Allowed.
+- **After a reboot it withholds it even with all three settings Allowed.** The service then starts when Lumino or its tile is opened, and Lumino says that automation is waiting. Before settling for this, try a persisted job.
+- All three settings are needed: without them automation would fail exactly when a game opens, or after an update. The automation page asks for them as a required step, with a button that opens the app's page in the settings.
+- Lumino has no known way to read these settings. If the service finds that it was closed without a request, the automation page says so and shows the step again.
 
 #### Data
 
@@ -294,9 +298,13 @@ Chosen: usage access, reading only the new "activity resumed" events every 2 sec
 
 #### Screens
 
-- **Automation:** a main switch, the state now ("Red, for DroidDeck"), the list of links with icon, app name and profile, and a button to add one. On a wide screen the list is on the left and the link being edited on the right, like the profiles.
-- **New link:** the installed apps, with search, then the profile. Only apps with a launcher icon are listed, which needs no permission to see every package.
-- **Missing permission:** a card like the one for the lights, instead of a switch that does nothing.
+Everything except the tile is in the prototype, with made-up data. In the app the page still says that automation is coming.
+
+- **Automation:** a main switch with its state, the setup until it is complete, the linked apps with their profiles, and a last row for the home screen and every other app, which shows the main profile. The button next to the bar adds an app. On a wide screen the profile of the selected app is at the right, with its lights; otherwise it opens in a sheet.
+- **New link:** a sheet with the installed apps, games first, and a search. Then the profile, with its lights. Only apps with a launcher icon are listed, which needs no permission to see every package.
+- **Setup:** usage access and background activity. For the second, a dialog gives the names of the three settings and opens them. The user confirms, because Lumino cannot check.
+- **Games:** when the profile of a game does not cover `GAME`, a notice offers to add it.
+- **Interruption:** a notice, when the system closed the service, brings back to the settings.
 - **Profile page:** the apps linked to that profile, below When.
 - **Tile:** it also shows when the profile comes from a link, and its list has the main switch.
 
@@ -329,6 +337,27 @@ Each step ends with the app working and its tests passing.
 | C | How late does the profile appear, checking every 2 seconds? | Check every second |
 | D | Does the service survive one hour with the screen off, and the REDMAGIC cleaning of recent apps? | Instructions for battery optimization, then test again |
 
+**Results on December 28, 2026**, with a small trial app that only notes which app is in front:
+
+| Test | Result |
+|---|---|
+| A | Granted with ADB and effective at once, without restarting the service. It survives a reboot and an update. Still to check: Shizuku |
+| B | Events arrive for apps, for DroidDeck and ArmSX2, for the home screen and for an app opened side by side. None when moving between two apps side by side, or for the quick settings. Small windows are still to check |
+| C | Always noticed within about 2 seconds, about 1 on average. Each check takes less than 10 ms of processor time |
+| D | Survives being removed from recent apps. A game launched from scratch closes it, unless Background running is Allowed: closed in 3 launches out of 3 without it, never in 2 with it. It also survived 46 minutes in a row with the screen off, and a forced deep sleep |
+
+The cleanup is started by Game Space (`cn.nubia.gameassist`) for the apps in its game list. The code of the system spares the apps with background running allowed, or set to automatic and locked in the recent apps. Only the first case was tried.
+
+Starting by itself, with Background running already Allowed:
+
+| Auto-start | Secondary launch | After a reboot | After an update |
+|---|---|---|---|
+| Automatic | Automatic | Withheld | Not tried |
+| Allowed | Automatic | Not tried | Withheld |
+| Allowed | Allowed | Withheld | Starts |
+
+At boot, the message was withheld one millisecond before the first log line about the rules for each app. They may not have been loaded yet, but this is a guess from a single reboot.
+
 #### Phase 3 tests
 
 | Test | Expected result |
@@ -340,7 +369,7 @@ Each step ends with the app working and its tests passing.
 | 5 | Another profile from the tile in a linked app: it stays until the app is left |
 | 6 | A color chosen in Light Strip: automation stops and Lumino says so |
 | 7 | A linked game, with a profile that covers Games: its color stays in the game |
-| 8 | Screen off and on, then reboot: automation goes on by itself |
+| 8 | Screen off and on: automation goes on by itself. After a reboot: it starts by itself, or at the latest when Lumino or its tile is opened |
 | 9 | Lumino updated, or closed by the system: it starts again, with the right lights |
 | 10 | Restore: original lights, automation off, and they stay |
 | 11 | A profile with links is deleted: no link is left without a profile |
@@ -366,7 +395,7 @@ Switching by time, charging or headphones will be considered after phase 4.
 | An update changes the format | Version check: the app does not write and says so |
 | Light Strip overwrites the profile | Confirmed by test 7 when the Lighting mode screen is opened. From phase 2 Lumino reports it and lets the user apply the profile again or keep the change |
 | Light Strip crashes on a color it does not list | Did not happen with red (test 6). Restoring from Lumino puts the original code back |
-| REDMAGIC OS kills the background service | Foreground service and battery optimization exemption |
+| REDMAGIC OS kills the background service | Confirmed when a game starts. Setting Background running to Allowed prevents it. Starting after an update needs the other two settings too, and after a reboot they are not enough |
 | The manufacturer blocks `pm grant` for this permission | Test 2, with both Shizuku and ADB |
 | Uninstalling with a profile active | The backup is lost, so restore first. Choosing a color in Light Strip also fixes it |
 
