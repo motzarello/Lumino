@@ -132,7 +132,7 @@ private fun LinkHeader(app: AppEntry, start: @Composable () -> Unit = {}, end: @
         Modifier.weight(1f).semantics { heading() },
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        style = MaterialTheme.typography.headlineMedium,
+        style = MaterialTheme.typography.headlineSmall,
     )
     end()
 }

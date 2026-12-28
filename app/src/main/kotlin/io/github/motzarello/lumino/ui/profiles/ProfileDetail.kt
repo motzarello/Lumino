@@ -210,7 +210,7 @@ private fun Header(
                     Modifier.fillMaxWidth().semantics { heading() },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineSmall,
                 )
             }
             JoinedButtons(

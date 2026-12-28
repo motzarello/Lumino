@@ -61,5 +61,5 @@ val LuminoTypography = with(Typography()) {
     )
 }
 
-/** Title of the main screens, as large as the one of the pages inside them. */
+/** Title of the main screens. The pages and sheets inside them use headlineSmall, one step smaller. */
 val HeaderTitleStyle = LuminoTypography.headlineMedium
