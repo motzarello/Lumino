@@ -37,7 +37,9 @@ class ForegroundApps(private val context: Context) {
         return buildList {
             while (events.getNextEvent(event)) {
                 last = maxOf(last, event.timeStamp)
-                add(event.packageName)
+                // The events of an app that was uninstalled since then stay, without its name.
+                val app: String? = event.packageName
+                if (!app.isNullOrEmpty()) add(app)
             }
         }
     }
