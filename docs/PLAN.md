@@ -402,23 +402,21 @@ Anyone with the tablet can download a signed APK from GitHub and receive the nex
 | First version | `0.1.0`, `versionCode` 1 | It is the first release: earlier numbers were never distributed. Version 1.0.0 comes after a period of normal use |
 | Where the APK is signed | On GitHub, when a version tag is pushed | The build can be traced to the public code, and the password does not have to stay on the computer |
 | Who publishes | The workflow prepares a draft release, a person publishes it | Nothing goes out before the APK has been tried on the tablet |
-| History | Rewrite it before the repository goes public | The first commits contain a personal name in the old package name |
 
 #### Order of work
 
-1. **History.** Replace the old package name in every commit, on a copy, and compare the final files with the current ones: they must be identical. Commit hashes change. Rewriting is not enough on GitHub, because old commits stay reachable by hash. As the repository is private and has no users, delete it and create it again from the clean copy, after making a full backup.
-2. **License.** Add `LICENSE`, and a page in Settings with the licenses of the font, the icons and the libraries, as those licenses require.
-3. **Signing on GitHub.** Three secrets in an environment named `release`, available only to version tags: the key file, encoded as text, its password and its alias. The owner enters them. No other workflow can read them.
-4. **Release workflow.** It starts when a tag such as `v0.1.0` is pushed, and it:
+1. **License.** Add `LICENSE`, and a page in Settings with the licenses of the font, the icons and the libraries, as those licenses require.
+2. **Signing on GitHub.** Two repository secrets, entered by the owner: the key file, encoded as text, and its password. Only the release workflow uses them. An environment limited to version tags would be stricter, but the free plan offers it only to public repositories.
+3. **Release workflow.** It starts when a tag such as `v0.1.0` is pushed, and it:
    - runs the tests;
    - stops if the tag differs from `versionName`;
    - builds the optimized APK and stops unless it is signed with the expected certificate, whose fingerprint is written in the workflow;
-   - creates a draft release with `lumino-0.1.0.apk` and its SHA-256 checksum.
+   - creates, in a separate job, a draft release with `lumino-0.1.0.apk` and its SHA-256 checksum.
 
    Third-party actions are fixed to a commit, because this workflow can read the key.
-5. **Presentation.** Four screenshots with sample profiles: a profile, the automation page, the settings and the quick settings list. The README opens with what the app does and how to install it. Building and signing move to `docs/BUILD.md`.
-6. **Release notes.** What the app does, the supported tablet, the limitations, how to restore the lights before uninstalling, and the fingerprint of the certificate.
-7. **Going public.** Search the whole history again for names, addresses, serial numbers and keys, then make the repository public and publish the release.
+4. **Presentation.** Four screenshots with sample profiles: a profile, the automation page, the settings and the quick settings list. The README opens with what the app does and how to install it. Building and signing move to `docs/BUILD.md`.
+5. **Release notes.** What the app does, the supported tablet, the limitations, how to restore the lights before uninstalling, and the fingerprint of the certificate.
+6. **Going public.** Search the whole history again for names, addresses, serial numbers and keys, then make the repository public and publish the release.
 
 #### Tests
 
