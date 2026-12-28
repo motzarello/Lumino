@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import io.github.motzarello.lumino.ui.common.AutoAwesome
-import io.github.motzarello.lumino.ui.common.Palette
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Settings
@@ -35,20 +33,20 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,6 +68,7 @@ import io.github.motzarello.lumino.led.LedZone
 import io.github.motzarello.lumino.profiles.Profile
 import io.github.motzarello.lumino.ui.automation.AutomationScreen
 import io.github.motzarello.lumino.ui.common.ActionButton
+import io.github.motzarello.lumino.ui.common.AutoAwesome
 import io.github.motzarello.lumino.ui.common.BarTab
 import io.github.motzarello.lumino.ui.common.CollapsingTitle
 import io.github.motzarello.lumino.ui.common.ContentWindow
@@ -77,6 +76,7 @@ import io.github.motzarello.lumino.ui.common.FloatingBar
 import io.github.motzarello.lumino.ui.common.FloatingBarFade
 import io.github.motzarello.lumino.ui.common.FloatingBarSpace
 import io.github.motzarello.lumino.ui.common.Messages
+import io.github.motzarello.lumino.ui.common.Palette
 import io.github.motzarello.lumino.ui.common.RowsCorner
 import io.github.motzarello.lumino.ui.common.ScreenMargin
 import io.github.motzarello.lumino.ui.common.SideBar
@@ -85,7 +85,6 @@ import io.github.motzarello.lumino.ui.common.WideTitle
 import io.github.motzarello.lumino.ui.common.withTap
 import io.github.motzarello.lumino.ui.profiles.ProfileDetail
 import io.github.motzarello.lumino.ui.profiles.ProfileList
-import io.github.motzarello.lumino.ui.profiles.ProfileSection
 import io.github.motzarello.lumino.ui.profiles.defaultCode
 import io.github.motzarello.lumino.ui.profiles.label
 import io.github.motzarello.lumino.ui.settings.SettingsItem
@@ -110,7 +109,6 @@ private enum class Destination(
 private class Navigation {
     var destination by mutableStateOf(Destination.PROFILES)
     var selected by mutableStateOf<String?>(null)
-    var section by mutableStateOf(ProfileSection.OVERVIEW)
 
     /** In a narrow window, the profile covers the list. */
     var open by mutableStateOf(false)
@@ -129,7 +127,6 @@ private class Navigation {
     var leaving by mutableStateOf<String?>(null)
 
     fun open(id: String) {
-        if (id != selected || !open) section = ProfileSection.OVERVIEW
         selected = id
         created = null
         open = true
@@ -139,7 +136,6 @@ private class Navigation {
         draft = profile
         draftEdited = false
         open(profile.id)
-        section = ProfileSection.OVERVIEW
     }
 
     /** Asks before an edited draft is lost. [then] has to remove it, or leave it to the end of the animation. */
@@ -152,7 +148,7 @@ private class Navigation {
             save = {
                 val code = (it.draft?.look as? LedState.On)?.code
                 listOf(
-                    it.destination.name, it.selected, it.section.name, it.open, it.leaving, it.draftEdited,
+                    it.destination.name, it.selected, it.open, it.leaving, it.draftEdited,
                     it.draft?.id, it.draft?.name, code?.zone?.name, code?.effect?.name, code?.color?.name,
                     it.draft?.scenes?.joinToString(",") { scene -> scene.name },
                 )
@@ -161,22 +157,21 @@ private class Navigation {
                 Navigation().apply {
                     destination = Destination.valueOf(it[0] as String)
                     selected = it[1] as String?
-                    section = ProfileSection.valueOf(it[2] as String)
-                    open = it[3] as Boolean
-                    leaving = it[4] as String?
-                    draftEdited = it[5] as Boolean
-                    draft = (it[6] as String?)?.let { id ->
-                        val look = (it[8] as String?)?.let { zone ->
+                    open = it[2] as Boolean
+                    leaving = it[3] as String?
+                    draftEdited = it[4] as Boolean
+                    draft = (it[5] as String?)?.let { id ->
+                        val look = (it[7] as String?)?.let { zone ->
                             LedState.On(
                                 LedCode(
                                     LedZone.valueOf(zone),
-                                    LedEffect.valueOf(it[9] as String),
-                                    LedColor.valueOf(it[10] as String),
+                                    LedEffect.valueOf(it[8] as String),
+                                    LedColor.valueOf(it[9] as String),
                                 ),
                             )
                         }
-                        val scenes = (it[11] as String).split(",").filter(String::isNotEmpty).map(LedScene::valueOf).toSet()
-                        Profile(id, it[7] as String, look ?: LedState.Off, scenes)
+                        val scenes = (it[10] as String).split(",").filter(String::isNotEmpty).map(LedScene::valueOf).toSet()
+                        Profile(id, it[6] as String, look ?: LedState.Off, scenes)
                     }
                 }
             },
@@ -273,8 +268,6 @@ private fun ProfilePage(
                 }
             }
         },
-        section = navigation.section,
-        onSection = { navigation.section = it },
         onBack = onBack,
         onDelete = onDelete,
         onSaveNew = if (draft?.id != profile.id) {
@@ -415,10 +408,9 @@ private fun NarrowApp(
         navigation.open = false
     }
     val back = { if (navigation.draft != null) navigation.leaveDraft(remove) else navigation.open = false }
-    val overview = target != null && navigation.section == ProfileSection.OVERVIEW
     val asks = navigation.draft != null && navigation.draftEdited
-    BackHandler(enabled = overview && asks, onBack = back)
-    PredictiveBackHandler(enabled = overview && !asks) { events ->
+    BackHandler(enabled = target != null && asks, onBack = back)
+    PredictiveBackHandler(enabled = target != null && !asks) { events ->
         try {
             // The curve starts fast: a small part of it is already a visible movement.
             events.collect { seekable.seekTo(it.progress * 0.12f, targetState = null) }
@@ -435,7 +427,7 @@ private fun NarrowApp(
     }
     val saved = rememberSaveableStateHolder()
 
-    // The profile comes from the end of the screen, like its sections, and leaves the same way.
+    // The profile comes from the end of the screen, and leaves the same way.
     transition.AnimatedContent(
         modifier = Modifier.fillMaxSize(),
         transitionSpec = { slideAndFade(forward = targetState != null) using null },

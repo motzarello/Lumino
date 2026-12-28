@@ -6,17 +6,16 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,14 +23,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
-import io.github.motzarello.lumino.ui.common.ContentCopy
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -40,11 +40,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,6 +69,7 @@ import io.github.motzarello.lumino.ui.LuminoActions
 import io.github.motzarello.lumino.ui.LuminoUiState
 import io.github.motzarello.lumino.ui.common.CircleButton
 import io.github.motzarello.lumino.ui.common.ConnectedGroup
+import io.github.motzarello.lumino.ui.common.ContentCopy
 import io.github.motzarello.lumino.ui.common.GroupOption
 import io.github.motzarello.lumino.ui.common.HeroButton
 import io.github.motzarello.lumino.ui.common.RowIcon
@@ -141,11 +142,18 @@ fun OnboardingScreen(state: LuminoUiState, actions: LuminoActions) {
                     },
                 )
             }
+            Progress(step)
+            // Every button has its place and keeps it: only what they show changes, or nothing would be still.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Progress(step, Modifier.weight(1f))
-                Secondary(step > 0, R.string.ui_back) { step-- }
-                Secondary(asking, R.string.ui_intro_later) { step++ }
-                Secondary(step == FIRST_PROFILE, R.string.ui_intro_skip) { actions.finishOnboarding(null) }
+                BackButton(visible = step > 0) { step-- }
+                Spacer(Modifier.weight(1f))
+                Secondary(
+                    when {
+                        asking -> R.string.ui_intro_later
+                        step == FIRST_PROFILE -> R.string.ui_intro_skip
+                        else -> null
+                    },
+                ) { if (it == R.string.ui_intro_skip) actions.finishOnboarding(null) else step++ }
                 HeroButton(
                     text = stringResource(
                         when {
@@ -165,6 +173,7 @@ fun OnboardingScreen(state: LuminoUiState, actions: LuminoActions) {
                             else -> step++
                         }
                     },
+                    modifier = Modifier.widthIn(min = 176.dp),
                 )
             }
         }
@@ -201,33 +210,47 @@ private fun Step(title: String, text: String, choice: (@Composable () -> Unit)?)
     }
 }
 
-/** A secondary button, that makes room for itself in the row and gives it back. */
+/** Fades in its place, which stays empty at the first step. */
 @Composable
-private fun RowScope.Secondary(visible: Boolean, text: Int, onClick: () -> Unit) {
+private fun BackButton(visible: Boolean, onClick: () -> Unit) {
     val motion = MaterialTheme.motionScheme
-    AnimatedVisibility(
-        visible,
-        enter = expandHorizontally(motion.fastSpatialSpec(), clip = false) + fadeIn(motion.defaultEffectsSpec()),
-        exit = shrinkHorizontally(motion.fastSpatialSpec(), clip = false) + fadeOut(motion.fastEffectsSpec()),
-    ) {
-        TextButton(withTap(onClick), shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(stringResource(text), maxLines = 1)
+    Box(Modifier.size(48.dp)) {
+        AnimatedVisibility(visible, enter = fadeIn(motion.defaultEffectsSpec()), exit = fadeOut(motion.defaultEffectsSpec())) {
+            CircleButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.ui_back), onClick)
+        }
+    }
+}
+
+/** The way around the main button. It ends where that begins, so that one text fades into the other without moving it. */
+@Composable
+private fun Secondary(text: Int?, onClick: (Int) -> Unit) {
+    val motion = MaterialTheme.motionScheme
+    AnimatedContent(
+        targetState = text,
+        transitionSpec = { fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.defaultEffectsSpec()) using null },
+        contentAlignment = Alignment.CenterEnd,
+        label = "secondary",
+    ) { shown ->
+        if (shown != null) {
+            TextButton(
+                withTap { if (shown == text) onClick(shown) },
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(shown), maxLines = 1) }
         }
     }
 }
 
 @Composable
-private fun Progress(step: Int, modifier: Modifier) {
+private fun Progress(step: Int) {
     val progress by animateFloatAsState(
         (step + 1f) / STEPS, MaterialTheme.motionScheme.slowSpatialSpec(), label = "progress",
     )
     val description = stringResource(R.string.ui_intro_step, step + 1, STEPS)
-    Box(modifier) {
-        LinearWavyProgressIndicator(
-            progress = { progress.coerceIn(0f, 1f) },
-            modifier = Modifier.widthIn(max = 200.dp).semantics { contentDescription = description },
-        )
-    }
+    LinearWavyProgressIndicator(
+        progress = { progress.coerceIn(0f, 1f) },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = description },
+    )
 }
 
 /** The two ways to grant the permission, side by side: below them, what to do for the chosen one. */

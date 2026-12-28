@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,8 +25,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,12 +49,16 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -61,6 +66,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -150,33 +156,55 @@ fun ConnectedGroup(
 
 /** The same with more options than fit. */
 @Composable
-fun ScrollingConnectedGroup(options: List<GroupOption>, modifier: Modifier = Modifier) = ScrollingChoice(
-    count = options.size,
-    selected = options.indexOfFirst { it.selected },
-    spacing = ButtonGroupDefaults.ConnectedSpaceBetween,
-    modifier = modifier,
-) { index -> ConnectedButton(options[index], index, options.lastIndex, MaterialTheme.colorScheme.background, 20.dp, Modifier) }
+fun ScrollingConnectedGroup(options: List<GroupOption>, modifier: Modifier = Modifier) {
+    val selected = options.indexOfFirst { it.selected }
+    val label = rememberTextMeasurer().measure(options[selected].label, MaterialTheme.typography.labelLarge, maxLines = 1)
+    val sidePadding = 20.dp
+    ScrollingChoice(
+        count = options.size,
+        selected = selected,
+        selectedWidth = with(LocalDensity.current) { label.size.width.toDp() } + sidePadding * 2,
+        spacing = ButtonGroupDefaults.ConnectedSpaceBetween,
+        modifier = modifier,
+    ) { index ->
+        ConnectedButton(options[index], index, options.lastIndex, MaterialTheme.colorScheme.background, sidePadding, Modifier)
+    }
+}
 
-/** Choices on one line, which scrolls up to the edges of its card. The chosen one moves to the middle. */
+/**
+ * Choices on one line, which scrolls up to the edges of its card. It opens with the chosen one in the middle, and only
+ * a new choice moves there with an animation.
+ *
+ * @param selectedWidth width of the chosen one, needed before it is measured.
+ */
 @Composable
 fun ScrollingChoice(
     count: Int,
     selected: Int,
+    selectedWidth: Dp,
     spacing: Dp,
     modifier: Modifier = Modifier,
     item: @Composable (Int) -> Unit,
-) {
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = (selected - 1).coerceAtLeast(0))
-    LaunchedEffect(selected) {
+) = BoxWithConstraints(modifier.fillMaxWidth()) {
+    val side = 16.dp
+    val density = LocalDensity.current
+    // Also when the window changes width.
+    val state = remember(maxWidth) {
+        LazyListState(selected, with(density) { (side - (maxWidth - selectedWidth) / 2).roundToPx() })
+    }
+    var centered by remember(maxWidth) { mutableIntStateOf(selected) }
+    LaunchedEffect(state, selected) {
+        if (centered == selected) return@LaunchedEffect
+        centered = selected
         val layout = state.layoutInfo
         val chosen = layout.visibleItemsInfo.find { it.index == selected } ?: return@LaunchedEffect
         val middle = (layout.viewportStartOffset + layout.viewportEndOffset) / 2
         state.animateScrollBy((chosen.offset + chosen.size / 2 - middle).toFloat(), LuminoMotion.defaultSpatialSpec())
     }
     LazyRow(
-        modifier.fillMaxWidth().selectableGroup(),
+        Modifier.fillMaxWidth().selectableGroup(),
         state = state,
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = PaddingValues(horizontal = side),
         horizontalArrangement = Arrangement.spacedBy(spacing),
     ) { items(count) { item(it) } }
 }

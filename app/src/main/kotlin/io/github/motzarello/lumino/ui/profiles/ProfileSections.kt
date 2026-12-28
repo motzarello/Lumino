@@ -1,6 +1,8 @@
 package io.github.motzarello.lumino.ui.profiles
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -11,24 +13,29 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import io.github.motzarello.lumino.ui.common.Lightbulb
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -37,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,6 +63,7 @@ import io.github.motzarello.lumino.led.LedZone
 import io.github.motzarello.lumino.ui.common.CheckSwitch
 import io.github.motzarello.lumino.ui.common.ConnectedGroup
 import io.github.motzarello.lumino.ui.common.GroupOption
+import io.github.motzarello.lumino.ui.common.Lightbulb
 import io.github.motzarello.lumino.ui.common.RowIcon
 import io.github.motzarello.lumino.ui.common.RowTitle
 import io.github.motzarello.lumino.ui.common.RowsCorner
@@ -105,7 +114,7 @@ fun LightsSection(look: LedState, onChange: (LedState) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 CardSection(R.string.ui_color, wholeWidth = true) {
-                    ScrollingChoice(LedColor.entries.size, LedColor.entries.indexOf(code.color), spacing = 8.dp) { index ->
+                    ScrollingChoice(LedColor.entries.size, LedColor.entries.indexOf(code.color), SwatchSize, spacing = 8.dp) { index ->
                         // Every color is always offered: a multicolor one switches to steady light, the only effect it works with.
                         val color = LedColor.entries[index]
                         Swatch(color, color == code.color) {
@@ -134,31 +143,87 @@ fun LightsSection(look: LedState, onChange: (LedState) -> Unit) {
     }
 }
 
+/** Situations as tiles, like the quick settings of Android: two columns, or one when the text is very large. */
 @Composable
 fun WhenSection(scenes: Set<LedScene>, onChange: (Set<LedScene>) -> Unit) {
-    val haptics = LocalHapticFeedback.current
+    val columns = if (LocalDensity.current.fontScale > 1.5f) 1 else 2
+    val rows = optionalScenes.chunked(columns)
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        optionalScenes.forEachIndexed { index, scene ->
-            SegmentedListItem(
-                checked = scene in scenes,
-                onCheckedChange = {
-                    haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
-                    onChange(if (it) scenes + scene else scenes - scene)
-                },
-                shapes = rowShapes(index, optionalScenes.size),
-                verticalAlignment = Alignment.CenterVertically,
-                colors = ListItemDefaults.segmentedColors(containerColor = cardColor),
-                leadingContent = { RowIcon(scene.icon, active = scene in scenes) },
-                trailingContent = { CheckSwitch(scene in scenes) },
-                supportingContent = { Text(stringResource(scene.explanation), Modifier.padding(top = 2.dp)) },
-            ) { RowTitle(stringResource(scene.label)) }
+        rows.forEachIndexed { row, tiles ->
+            Row(
+                Modifier.height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            ) {
+                tiles.forEachIndexed { column, scene ->
+                    val top = row == 0
+                    val bottom = row == rows.lastIndex
+                    val start = column == 0
+                    val end = column == tiles.lastIndex
+                    SceneTile(
+                        scene = scene,
+                        checked = scene in scenes,
+                        onCheckedChange = { onChange(if (it) scenes + scene else scenes - scene) },
+                        outer = listOf(top && start, top && end, bottom && end, bottom && start),
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                }
+            }
         }
         Text(
             stringResource(R.string.ui_when_text),
-            Modifier.padding(horizontal = 8.dp, vertical = 16.dp),
+            Modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
         )
+    }
+}
+
+/** The whole tile is the switch: it takes color, and its corners become round. [outer] are the corners of the group. */
+@Composable
+private fun SceneTile(
+    scene: LedScene,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    outer: List<Boolean>,
+    modifier: Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    val colors = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    val container by animateColorAsState(
+        if (checked) colors.secondaryContainer else cardColor, motion.defaultEffectsSpec(), label = "tile",
+    )
+    val content by animateColorAsState(
+        if (checked) colors.onSecondaryContainer else colors.onSurface, motion.defaultEffectsSpec(), label = "tile text",
+    )
+    val inner by animateDpAsState(if (checked) RowsCorner else 4.dp, motion.defaultSpatialSpec(), label = "tile corner")
+    val (topStart, topEnd, bottomEnd, bottomStart) = outer.map { if (it) RowsCorner else inner.coerceAtLeast(0.dp) }
+    Surface(
+        checked = checked,
+        onCheckedChange = {
+            haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+            onCheckedChange(it)
+        },
+        modifier = modifier.semantics { role = Role.Switch },
+        shape = RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart),
+        color = container,
+        contentColor = content,
+    ) {
+        Row(
+            Modifier.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RowIcon(scene.icon, active = checked)
+            Column {
+                RowTitle(stringResource(scene.label))
+                Text(
+                    stringResource(scene.explanation),
+                    color = if (checked) content else colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
     }
 }
 
@@ -183,6 +248,8 @@ private fun CardSection(title: Int, last: Boolean = false, wholeWidth: Boolean =
     }
 }
 
+private val SwatchSize = 48.dp
+
 /** A circle that becomes a rounded square when chosen, like the expressive toggle buttons. */
 @Composable
 private fun Swatch(color: LedColor, selected: Boolean, onClick: () -> Unit) {
@@ -192,7 +259,7 @@ private fun Swatch(color: LedColor, selected: Boolean, onClick: () -> Unit) {
     val colors = color.palette
     Box(
         Modifier
-            .size(48.dp)
+            .size(SwatchSize)
             .clip(shape)
             .background(if (colors.size == 1) Brush.linearGradient(colors + colors) else Brush.sweepGradient(colors + colors.first()))
             .border((3 * chosen.coerceIn(0f, 1f)).dp, MaterialTheme.colorScheme.onSurface.copy(alpha = chosen.coerceIn(0f, 1f)), shape)

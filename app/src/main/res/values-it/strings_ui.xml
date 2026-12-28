@@ -44,7 +44,7 @@
     <string name="ui_scene_game_text">Durante una partita</string>
     <string name="ui_scene_sound_text">Con musica e video</string>
     <string name="ui_scene_charge_text">Il sistema sceglie l\'effetto, il colore resta</string>
-    <string name="ui_scene_cool_text">Quando il raffreddamento a liquido è attivo</string>
+    <string name="ui_scene_cool_text">Con il sistema a liquido attivo</string>
     <string name="ui_effect_steady">Fisso</string>
     <string name="ui_effect_breathe">Respiro</string>
     <string name="ui_effect_flash">Lampeggio</string>
