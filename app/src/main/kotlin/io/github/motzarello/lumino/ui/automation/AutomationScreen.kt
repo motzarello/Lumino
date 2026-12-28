@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -36,13 +35,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +57,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import io.github.motzarello.lumino.R
@@ -69,12 +65,13 @@ import io.github.motzarello.lumino.ui.LuminoUiState
 import io.github.motzarello.lumino.ui.common.AutoAwesome
 import io.github.motzarello.lumino.ui.common.CheckSwitch
 import io.github.motzarello.lumino.ui.common.ContentWindow
+import io.github.motzarello.lumino.ui.common.EmptyPage
+import io.github.motzarello.lumino.ui.common.MainTitle
 import io.github.motzarello.lumino.ui.common.RowIcon
 import io.github.motzarello.lumino.ui.common.RowTitle
 import io.github.motzarello.lumino.ui.common.RowsCorner
 import io.github.motzarello.lumino.ui.common.ScreenMargin
 import io.github.motzarello.lumino.ui.common.SectionLabel
-import io.github.motzarello.lumino.ui.common.MainTitle
 import io.github.motzarello.lumino.ui.common.rowShapes
 import io.github.motzarello.lumino.ui.common.withTap
 import io.github.motzarello.lumino.ui.profiles.NoticeCard
@@ -121,7 +118,12 @@ fun AutomationScreen(
                 Modifier.width(360.dp).padding(top = padding.calculateTopPadding()).clip(ContentWindow(0.dp, 0.dp, RowsCorner)),
             ) { MainTitle(title) }
             if (shown == null) {
-                Explanation(Modifier.weight(1f).padding(top = padding.calculateTopPadding(), bottom = bottom))
+                EmptyPage(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = R.string.ui_automation_title,
+                    text = R.string.ui_auto_explanation,
+                    modifier = Modifier.weight(1f).padding(top = padding.calculateTopPadding(), bottom = bottom),
+                )
             } else {
                 LinkPage(
                     link = shown,
@@ -398,33 +400,4 @@ private fun BackgroundDialog(onDismiss: () -> Unit, onDone: () -> Unit) {
             }
         },
     )
-}
-
-/** What the page is for, while there is nothing else to show. */
-@Composable
-private fun Explanation(modifier: Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-    ) {
-        Box(
-            Modifier.size(144.dp).clip(MaterialShapes.SoftBurst.toShape()).background(colors.primaryContainer),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Rounded.AutoAwesome, contentDescription = null, Modifier.size(56.dp), colors.onPrimaryContainer) }
-        Text(
-            stringResource(R.string.ui_automation_title),
-            Modifier.padding(top = 8.dp),
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            stringResource(R.string.ui_auto_explanation),
-            Modifier.widthIn(max = 480.dp),
-            color = colors.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-        )
-    }
 }

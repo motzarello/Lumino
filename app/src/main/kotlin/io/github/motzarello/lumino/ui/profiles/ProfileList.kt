@@ -60,7 +60,9 @@ import io.github.motzarello.lumino.led.LedState
 import io.github.motzarello.lumino.profiles.Profile
 import io.github.motzarello.lumino.ui.LuminoActions
 import io.github.motzarello.lumino.ui.LuminoUiState
+import io.github.motzarello.lumino.ui.common.EmptyPage
 import io.github.motzarello.lumino.ui.common.Lightbulb
+import io.github.motzarello.lumino.ui.common.Palette
 import io.github.motzarello.lumino.ui.common.RowTitle
 import io.github.motzarello.lumino.ui.common.rowShapes
 import io.github.motzarello.lumino.ui.common.withTap
@@ -71,7 +73,10 @@ import io.github.motzarello.lumino.ui.theme.surfaceSpring
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-/** @param created the profile just made: its row comes in with a movement of its own, then [onShown] is called. */
+/**
+ * @param created the profile just made: its row comes in with a movement of its own, then [onShown] is called.
+ * @param alone nothing else on the screen says what to do when there are no profiles.
+ */
 @Composable
 fun ProfileList(
     state: LuminoUiState,
@@ -84,6 +89,7 @@ fun ProfileList(
     padding: PaddingValues,
     modifier: Modifier = Modifier,
     title: (@Composable () -> Unit)? = null,
+    alone: Boolean = false,
 ) {
     val motion = MaterialTheme.motionScheme
     val before = (if (title != null) 1 else 0) + (if (state.notice != null) 1 else 0) + if (state.replaced) 1 else 0
@@ -120,8 +126,15 @@ fun ProfileList(
                 )
             }
         }
-        if (state.profiles.isEmpty()) {
-            item(key = "empty") { Text(stringResource(R.string.ui_no_profiles), Modifier.padding(8.dp).animateItem()) }
+        if (alone && state.profiles.isEmpty()) {
+            item(key = "empty") {
+                EmptyPage(
+                    icon = Icons.Rounded.Palette,
+                    title = R.string.ui_no_profiles,
+                    text = R.string.ui_no_profiles_text,
+                    modifier = Modifier.fillParentMaxHeight(0.7f).animateItem(),
+                )
+            }
         }
         itemsIndexed(state.profiles, key = { _, profile -> profile.id }) { index, profile ->
             ProfileRow(

@@ -21,6 +21,7 @@
     <string name="ui_keep_editing">Keep editing</string>
     <string name="ui_name">Name</string>
     <string name="ui_no_profiles">No profiles</string>
+    <string name="ui_no_profiles_text">Create one with + to choose the color, the effect and when to use it.</string>
     <string name="ui_replaced_title">Lights modified outside Lumino</string>
     <string name="ui_replaced_text">Another app, such as Light Strip, modified the LEDs.</string>
     <string name="ui_light_play_off_title">Light Play mode is off</string>

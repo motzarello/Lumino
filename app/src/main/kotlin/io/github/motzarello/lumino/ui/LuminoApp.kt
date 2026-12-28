@@ -72,16 +72,17 @@ import io.github.motzarello.lumino.ui.common.ActionButton
 import io.github.motzarello.lumino.ui.common.AutoAwesome
 import io.github.motzarello.lumino.ui.common.BarTab
 import io.github.motzarello.lumino.ui.common.ContentWindow
+import io.github.motzarello.lumino.ui.common.EmptyPage
 import io.github.motzarello.lumino.ui.common.FloatingBar
 import io.github.motzarello.lumino.ui.common.FloatingBarFade
 import io.github.motzarello.lumino.ui.common.FloatingBarSpace
+import io.github.motzarello.lumino.ui.common.MainTitle
 import io.github.motzarello.lumino.ui.common.Messages
 import io.github.motzarello.lumino.ui.common.Palette
 import io.github.motzarello.lumino.ui.common.RowsCorner
 import io.github.motzarello.lumino.ui.common.ScreenMargin
 import io.github.motzarello.lumino.ui.common.SideBar
 import io.github.motzarello.lumino.ui.common.SideBarSpace
-import io.github.motzarello.lumino.ui.common.MainTitle
 import io.github.motzarello.lumino.ui.common.withTap
 import io.github.motzarello.lumino.ui.profiles.ProfileDetail
 import io.github.motzarello.lumino.ui.profiles.ProfileList
@@ -363,6 +364,13 @@ private fun WideApp(
                         automation = automation,
                         modifier = Modifier.weight(1f),
                     )
+                } else {
+                    EmptyPage(
+                        icon = Icons.Rounded.Palette,
+                        title = R.string.ui_no_profiles,
+                        text = R.string.ui_no_profiles_text,
+                        modifier = Modifier.weight(1f).padding(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding()),
+                    )
                 }
             }
             Destination.AUTOMATION -> Automations(automation, state, actions, navigation, wide = true, padding)
@@ -491,6 +499,7 @@ private fun MainScreen(
                         .padding(top = insets.calculateTopPadding())
                         .clip(ContentWindow(ScreenMargin, ScreenMargin, RowsCorner)),
                     title = { MainTitle(stringResource(R.string.ui_nav_profiles)) },
+                    alone = true,
                 )
                 Destination.AUTOMATION -> Automations(automation, state, actions, navigation, wide = false, padding)
                 Destination.SETTINGS -> SettingsScreen(state, actions, wide = false, padding, extraSettings)

@@ -90,7 +90,7 @@ Status: complete. It covers profiles created by the user, the system scenes they
 | `look` | Off, or zone + effect + color |
 | `scenes` | System scenes the profile also covers. `COLOR` is always included |
 
-- Red, Blue and Off become ordinary profiles, created at first launch, that can be edited or deleted.
+- No profiles are created at first launch, except the one made in the last step of the introduction. The first versions started with Red, Blue and Off.
 - The editor offers every effect with every color, except flow with the multicolor codes from `103` on: the firmware has no file for the trail. The list is a table in the code.
 - Profiles and the active profile's `id` are saved in one JSON document with its own version number, in DataStore. If the document cannot be read, Lumino reports it and does not replace it.
 - Editing the active profile applies it again, unless its lights were changed outside Lumino. Deleting it restores the original lights first.
@@ -392,7 +392,7 @@ At boot, the message was withheld one millisecond before the first log line abou
 
 ### Phase 4: distribution
 
-- Sign with a stable key. The build and the script that creates it are ready. Still to do: create the key, reinstall the app with it, and store it in GitHub secrets.
+- Sign with a stable key. The build and the script that creates it are ready. The key exists and the app on the tablet is signed with it. Still to do: store it in GitHub secrets.
 - Publish the APK to Releases on every tag, compatible with Obtainium.
 - License, screenshots and release notes.
 
@@ -414,7 +414,7 @@ Switching by time, charging or headphones will be considered after phase 4.
 
 ## Open decisions
 
-1. **Activities and colors:** which ones to tell apart. It decides the profiles created at first launch and which checks come first; the design does not depend on it.
+1. **Activities and colors:** which ones to tell apart. It decides which checks come first; the design does not depend on it.
 2. **Alerts:** whether profiles may also cover notifications, alarms and internet calls. Proposed: no.
 3. **Signing key:** whether to bring the stable key forward from phase 4 to the start of phase 2. Proposed: yes, because changing key later means uninstalling, which loses the permission, the profiles and the backup.
 4. **License:** to be chosen before the repository goes public.
