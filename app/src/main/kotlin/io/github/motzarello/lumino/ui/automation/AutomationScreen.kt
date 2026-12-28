@@ -3,6 +3,7 @@ package io.github.motzarello.lumino.ui.automation
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,12 +30,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -49,13 +50,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -71,6 +73,7 @@ import io.github.motzarello.lumino.ui.common.HeroButton
 import io.github.motzarello.lumino.ui.common.MainTitle
 import io.github.motzarello.lumino.ui.common.Palette
 import io.github.motzarello.lumino.ui.common.RowIcon
+import io.github.motzarello.lumino.ui.common.RowNumber
 import io.github.motzarello.lumino.ui.common.RowTitle
 import io.github.motzarello.lumino.ui.common.RowsCorner
 import io.github.motzarello.lumino.ui.common.ScreenMargin
@@ -198,18 +201,20 @@ private fun AutomationList(
         if (title != null) item(key = "title") { title() }
         if (ui.interrupted) item(key = "interrupted") { InterruptedCard(onExplain, moving()) }
         if (ui.on && state.replaced) item(key = "replaced") { ReplacedCard(state.lightPlayOff, actions, moving()) }
-        item(key = "switch") { MainSwitch(ui, state, automation.actions::setOn, moving()) }
-        if (!ui.ready) {
-            item(key = "setup") { GroupLabel(R.string.ui_auto_setup, moving()) }
+        // One or the other: a switch that cannot be used yet would only raise questions.
+        if (ui.ready) {
+            item(key = "switch") { MainSwitch(ui, state, automation.actions::setOn, moving()) }
+        } else {
+            item(key = "setup") { SetupCard(listOf(ui.usageAccess, ui.backgroundConfirmed).count { it }, 2, moving().padding(bottom = 8.dp)) }
             item(key = "access") {
                 SetupRow(
-                    Icons.Rounded.Lock, R.string.ui_auto_access, R.string.ui_auto_access_text, ui.usageAccess, 0, 2,
+                    R.string.ui_auto_access, R.string.ui_auto_access_text, ui.usageAccess, 0, 2,
                     automation.actions::grantUsageAccess, moving(),
                 )
             }
             item(key = "background") {
                 SetupRow(
-                    Icons.Rounded.Refresh, R.string.ui_auto_background, R.string.ui_auto_background_text, ui.backgroundConfirmed, 1, 2,
+                    R.string.ui_auto_background, R.string.ui_auto_background_text, ui.backgroundConfirmed, 1, 2,
                     onExplain, moving(),
                 )
             }
@@ -298,14 +303,12 @@ private fun MainSwitch(ui: AutomationUi, state: LuminoUiState, onChange: (Boolea
     val content by animateColorAsState(
         when {
             ui.on -> colors.onPrimaryContainer
-            ui.ready -> colors.onSurface
-            else -> colors.onSurfaceVariant
+            else -> colors.onSurface
         },
         motion.defaultEffectsSpec(),
         label = "switch text",
     )
     val status = when {
-        !ui.ready -> R.string.ui_auto_status_setup
         !ui.on -> R.string.ui_auto_status_off
         state.replaced -> R.string.ui_auto_status_paused
         state.profiles.isEmpty() -> R.string.ui_auto_status_no_profiles
@@ -319,7 +322,6 @@ private fun MainSwitch(ui: AutomationUi, state: LuminoUiState, onChange: (Boolea
             onChange(it)
         },
         modifier = modifier.fillMaxWidth().semantics { role = Role.Switch },
-        enabled = ui.ready,
         shape = MaterialTheme.shapes.extraLarge,
         color = container,
         contentColor = content,
@@ -333,7 +335,27 @@ private fun MainSwitch(ui: AutomationUi, state: LuminoUiState, onChange: (Boolea
                 Text(stringResource(R.string.ui_automation_title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(status), style = MaterialTheme.typography.bodyMedium)
             }
-            CheckSwitch(ui.on, enabled = ui.ready)
+            CheckSwitch(ui.on)
+        }
+    }
+}
+
+/** Takes the place of the switch until the steps below are done. */
+@Composable
+private fun SetupCard(done: Int, count: Int, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val progress by animateFloatAsState(done / count.toFloat(), MaterialTheme.motionScheme.slowSpatialSpec(), label = "setup")
+    Surface(modifier.fillMaxWidth(), MaterialTheme.shapes.extraLarge, colors.primaryContainer, colors.onPrimaryContainer) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.ui_auto_setup), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.ui_auto_setup_progress, done, count), style = MaterialTheme.typography.bodyMedium)
+            LinearProgressIndicator(
+                progress = { progress.coerceIn(0f, 1f) },
+                // The text above already says it.
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp).clearAndSetSemantics { },
+                color = colors.onPrimaryContainer,
+                trackColor = colors.onPrimaryContainer.copy(alpha = 0.24f),
+            )
         }
     }
 }
@@ -341,7 +363,6 @@ private fun MainSwitch(ui: AutomationUi, state: LuminoUiState, onChange: (Boolea
 /** A step to do before automation can be turned on. Once done, it only says so. */
 @Composable
 private fun SetupRow(
-    icon: ImageVector,
     title: Int,
     text: Int,
     done: Boolean,
@@ -363,7 +384,7 @@ private fun SetupRow(
             disabledContentColor = MaterialTheme.colorScheme.onSurface,
             disabledSupportingContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
-        leadingContent = { RowIcon(if (done) Icons.Rounded.Check else icon, active = done) },
+        leadingContent = { if (done) RowIcon(Icons.Rounded.Check, active = true) else RowNumber(index + 1) },
         supportingContent = { Text(if (done) doneText else stringResource(text), Modifier.padding(top = 2.dp)) },
     ) { RowTitle(stringResource(title)) }
 }

@@ -74,14 +74,14 @@
     <string name="ui_auto_apps">App</string>
     <string name="ui_auto_other_apps">Altre app</string>
     <string name="ui_auto_explanation">Associa un profilo a un\'app: verrà applicato all\'apertura dell\'app. Alla chiusura torneranno le luci precedenti.</string>
-    <string name="ui_auto_setup">Configurazione richiesta</string>
+    <string name="ui_auto_setup">Configura i profili automatici</string>
+    <string name="ui_auto_setup_progress">%1$d di %2$d passaggi completati</string>
     <string name="ui_auto_access">Accesso ai dati di utilizzo</string>
     <string name="ui_auto_access_text">Consente a Lumino di riconoscere l\'app aperta. Il contenuto dello schermo non viene letto</string>
     <string name="ui_auto_background">Attività in background</string>
     <string name="ui_auto_background_text">Evita che il sistema chiuda Lumino all\'avvio di un gioco</string>
     <string name="ui_auto_background_done">Verifica le impostazioni di sistema</string>
     <string name="ui_auto_done">Completato</string>
-    <string name="ui_auto_status_setup">Completa la configurazione per attivarli</string>
     <string name="ui_auto_status_off">Non attivi</string>
     <string name="ui_auto_status_on">Attivi</string>
     <string name="ui_auto_status_app">Attivi. In uso il profilo dell\'app aperta</string>
@@ -92,7 +92,7 @@
     <string name="ui_auto_others">Schermata Home e altre app</string>
     <string name="ui_auto_original">Luci originali</string>
     <string name="ui_auto_others_text">Le app senza associazione mostrano l\'ultimo profilo applicato manualmente.</string>
-    <string name="ui_auto_no_profiles">Crea un profilo, poi associalo a un\'app: verrà applicato all\'apertura dell\'app.</string>
+    <string name="ui_auto_no_profiles">I profili si associano alle app e vengono applicati alla loro apertura.</string>
     <string name="ui_auto_first_profile">Crea il primo profilo</string>
     <string name="ui_auto_interrupted">Automazione interrotta</string>
     <string name="ui_auto_interrupted_text">Il sistema ha chiuso Lumino in background. Verifica le impostazioni dell\'attività in background.</string>

@@ -74,14 +74,14 @@
     <string name="ui_auto_apps">Apps</string>
     <string name="ui_auto_other_apps">Other apps</string>
     <string name="ui_auto_explanation">Associate a profile with an app: it is applied when the app opens. When the app closes, the previous lights return.</string>
-    <string name="ui_auto_setup">Required setup</string>
+    <string name="ui_auto_setup">Set up automatic profiles</string>
+    <string name="ui_auto_setup_progress">%1$d of %2$d steps completed</string>
     <string name="ui_auto_access">Usage access</string>
     <string name="ui_auto_access_text">Allows Lumino to identify the open app. Screen content is not read</string>
     <string name="ui_auto_background">Background activity</string>
     <string name="ui_auto_background_text">Prevents the system from closing Lumino when a game starts</string>
     <string name="ui_auto_background_done">Review the system settings</string>
     <string name="ui_auto_done">Completed</string>
-    <string name="ui_auto_status_setup">Complete the setup below to turn it on</string>
     <string name="ui_auto_status_off">Off</string>
     <string name="ui_auto_status_on">On</string>
     <string name="ui_auto_status_app">On. Showing the profile of the open app</string>
@@ -92,7 +92,7 @@
     <string name="ui_auto_others">Home screen and other apps</string>
     <string name="ui_auto_original">Original lights</string>
     <string name="ui_auto_others_text">Apps without an association show the last profile applied manually.</string>
-    <string name="ui_auto_no_profiles">Create a profile, then associate it with an app: it will be applied when the app opens.</string>
+    <string name="ui_auto_no_profiles">Profiles are associated with apps and applied when they open.</string>
     <string name="ui_auto_first_profile">Create first profile</string>
     <string name="ui_auto_interrupted">Automation interrupted</string>
     <string name="ui_auto_interrupted_text">The system closed Lumino in the background. Verify the background activity settings.</string>

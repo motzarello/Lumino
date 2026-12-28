@@ -4,6 +4,10 @@ An Android app that changes the LEDs of the REDMAGIC Astra 2 tablet, with profil
 
 It needs neither root nor an unlocked bootloader. It has no ads and does not collect data: it does not even ask for access to the internet.
 
+![The page of a profile, with its color, its effect and a preview of the lights](docs/images/profiles.png)
+
+![The automation page, with a profile for each app](docs/images/automation.png)
+
 ## Features
 
 - **Profiles** with a color, an effect and the zones to light. Each one can also cover games, audio, charging and cooling.
@@ -32,7 +36,7 @@ adb shell pm grant io.github.motzarello.lumino android.permission.WRITE_SECURE_S
 
 The permission survives a reboot. Shizuku is not needed afterwards.
 
-Automatic switching needs two more steps, listed in the **Automations** page: usage access, and three settings of the tablet that keep Lumino running in the background.
+Automatic switching needs two more steps, listed in the **Automation** page: usage access, and three settings of the tablet that keep Lumino running in the background.
 
 **Before uninstalling**, choose **Settings > Restore original lights**. Otherwise the LEDs keep the last profile, and the saved copy is deleted with the app.
 

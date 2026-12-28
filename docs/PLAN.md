@@ -414,7 +414,7 @@ Anyone with the tablet can download a signed APK from GitHub and receive the nex
    - creates, in a separate job, a draft release with `lumino-0.1.0.apk` and its SHA-256 checksum.
 
    Third-party actions are fixed to a commit, because this workflow can read the key.
-4. **Presentation.** Four screenshots with sample profiles: a profile, the automation page, the settings and the quick settings list. The README opens with what the app does and how to install it. Building and signing move to `docs/BUILD.md`.
+4. **Presentation.** Two screenshots in landscape, in English, with sample profiles and no notifications: a profile and the automation page. The README opens with what the app does and how to install it. Building and signing move to `docs/BUILD.md`.
 5. **Release notes.** What the app does, the supported tablet, the limitations, how to restore the lights before uninstalling, and the fingerprint of the certificate.
 6. **Going public.** Search the whole history again for names, addresses, serial numbers and keys, then make the repository public and publish the release.
 
