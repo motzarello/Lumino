@@ -399,7 +399,7 @@ Anyone with the tablet can download a signed APK from GitHub and receive the nex
 | Topic | Proposal | Reason |
 |---|---|---|
 | License | GNU General Public License 3.0 | Same as Tirada. Modified versions that are distributed must stay open |
-| First version | `0.3.0`, `versionCode` 3 | Automatic switching is new since 0.2.0. Version 1.0.0 comes after a period of normal use |
+| First version | `0.1.0`, `versionCode` 1 | It is the first release: earlier numbers were never distributed. Version 1.0.0 comes after a period of normal use |
 | Where the APK is signed | On GitHub, when a version tag is pushed | The build can be traced to the public code, and the password does not have to stay on the computer |
 | Who publishes | The workflow prepares a draft release, a person publishes it | Nothing goes out before the APK has been tried on the tablet |
 | History | Rewrite it before the repository goes public | The first commits contain a personal name in the old package name |
@@ -409,11 +409,11 @@ Anyone with the tablet can download a signed APK from GitHub and receive the nex
 1. **History.** Replace the old package name in every commit, on a copy, and compare the final files with the current ones: they must be identical. Commit hashes change. Rewriting is not enough on GitHub, because old commits stay reachable by hash. As the repository is private and has no users, delete it and create it again from the clean copy, after making a full backup.
 2. **License.** Add `LICENSE`, and a page in Settings with the licenses of the font, the icons and the libraries, as those licenses require.
 3. **Signing on GitHub.** Three secrets in an environment named `release`, available only to version tags: the key file, encoded as text, its password and its alias. The owner enters them. No other workflow can read them.
-4. **Release workflow.** It starts when a tag such as `v0.3.0` is pushed, and it:
+4. **Release workflow.** It starts when a tag such as `v0.1.0` is pushed, and it:
    - runs the tests;
    - stops if the tag differs from `versionName`;
    - builds the optimized APK and stops unless it is signed with the expected certificate, whose fingerprint is written in the workflow;
-   - creates a draft release with `lumino-0.3.0.apk` and its SHA-256 checksum.
+   - creates a draft release with `lumino-0.1.0.apk` and its SHA-256 checksum.
 
    Third-party actions are fixed to a commit, because this workflow can read the key.
 5. **Presentation.** Four screenshots with sample profiles: a profile, the automation page, the settings and the quick settings list. The README opens with what the app does and how to install it. Building and signing move to `docs/BUILD.md`.
