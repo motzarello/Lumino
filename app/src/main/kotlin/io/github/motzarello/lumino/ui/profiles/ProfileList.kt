@@ -1,173 +1,231 @@
 package io.github.motzarello.lumino.ui.profiles
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Lightbulb
+import io.github.motzarello.lumino.ui.common.Lightbulb
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import io.github.motzarello.lumino.R
 import io.github.motzarello.lumino.led.LedState
 import io.github.motzarello.lumino.profiles.Profile
 import io.github.motzarello.lumino.ui.LuminoActions
 import io.github.motzarello.lumino.ui.LuminoUiState
+import io.github.motzarello.lumino.ui.common.RowTitle
+import io.github.motzarello.lumino.ui.common.rowShapes
+import io.github.motzarello.lumino.ui.common.withTap
 import io.github.motzarello.lumino.ui.led.screenColor
+import io.github.motzarello.lumino.ui.theme.barSpring
+import io.github.motzarello.lumino.ui.theme.cardColor
+import io.github.motzarello.lumino.ui.theme.surfaceSpring
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
+/** @param created the profile just made: its row comes in with a movement of its own, then [onShown] is called. */
 @Composable
 fun ProfileList(
     state: LuminoUiState,
     actions: LuminoActions,
     selectedId: String?,
+    created: String?,
+    onShown: () -> Unit,
     onOpen: (String) -> Unit,
-    onNew: () -> Unit,
+    listState: LazyListState,
+    padding: PaddingValues,
+    modifier: Modifier = Modifier,
+    title: (@Composable () -> Unit)? = null,
 ) {
-    val listState = rememberLazyListState()
-    // A new profile is added at the end: bring it into view.
-    var count by remember { mutableIntStateOf(state.profiles.size) }
-    LaunchedEffect(state.profiles.size) {
-        if (state.profiles.size > count) listState.animateScrollToItem(state.profiles.lastIndex)
-        count = state.profiles.size
+    val motion = MaterialTheme.motionScheme
+    val before = (if (title != null) 1 else 0) + if (state.replaced) 1 else 0
+    val appear = remember(created) { Animatable(if (created != null) 0f else 1f) }
+    LaunchedEffect(created) {
+        val index = state.profiles.indexOfFirst { it.id == created }
+        if (index < 0) return@LaunchedEffect
+        coroutineScope {
+            launch { listState.animateScrollToItem(index + before) }
+            launch { appear.animateTo(1f, surfaceSpring()) }
+        }
+        onShown()
     }
-    Scaffold(
-        topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.ui_nav_profiles)) },
-                actions = {
-                    FilledTonalButton(onNew, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(end = 12.dp)) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
-                        Text(stringResource(R.string.ui_new_profile), Modifier.padding(start = ButtonDefaults.IconSpacing))
-                    }
-                },
-            )
-        },
-    ) { insets ->
-        Column(Modifier.padding(insets).fillMaxSize()) {
-            AnimatedVisibility(state.replaced) { ReplacedCard(actions) }
-            LazyColumn(
-                state = listState,
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-            ) {
-                if (state.profiles.isEmpty()) item { Text(stringResource(R.string.ui_no_profiles), Modifier.padding(16.dp)) }
-                itemsIndexed(state.profiles, key = { _, profile -> profile.id }) { index, profile ->
-                    SegmentedListItem(
-                        selected = profile.id == selectedId,
-                        onClick = { onOpen(profile.id) },
-                        shapes = ListItemDefaults.segmentedShapes(index, state.profiles.size),
-                        modifier = Modifier.animateItem(),
-                        colors = ListItemDefaults.segmentedColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ),
-                        leadingContent = { ProfileBadge(profile) },
-                        trailingContent = if (profile.id == state.activeId && !state.replaced) {
-                            { ActiveLabel() }
-                        } else {
-                            null
-                        },
-                        supportingContent = { Text(profile.whenSummary(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
-                    ) {
-                        Text(
-                            profile.name,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleMediumEmphasized,
-                        )
-                    }
-                }
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        state = listState,
+        contentPadding = padding,
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    ) {
+        if (title != null) item(key = "title") { title() }
+        if (state.replaced) {
+            item(key = "replaced") {
+                ReplacedCard(
+                    actions,
+                    Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.fastEffectsSpec()),
+                )
             }
+        }
+        if (state.profiles.isEmpty()) {
+            item(key = "empty") { Text(stringResource(R.string.ui_no_profiles), Modifier.padding(8.dp).animateItem()) }
+        }
+        itemsIndexed(state.profiles, key = { _, profile -> profile.id }) { index, profile ->
+            ProfileRow(
+                profile = profile,
+                selected = profile.id == selectedId,
+                active = profile.id == state.activeId && !state.replaced,
+                shapes = rowShapes(index, state.profiles.size),
+                onClick = { onOpen(profile.id) },
+                modifier = Modifier
+                    .animateItem(null, motion.defaultSpatialSpec(), motion.fastEffectsSpec())
+                    .graphicsLayer {
+                        val shown = if (profile.id == created) appear.value else 1f
+                        alpha = shown.coerceIn(0f, 1f)
+                        translationY = (1 - shown) * 48.dp.toPx()
+                        scaleX = 0.9f + 0.1f * shown
+                        scaleY = scaleX
+                    },
+            )
         }
     }
 }
 
-/** The color of the profile, in a shape that sets it apart from buttons. */
+@Composable
+private fun ProfileRow(
+    profile: Profile,
+    selected: Boolean,
+    active: Boolean,
+    shapes: ListItemShapes,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    val motion = MaterialTheme.motionScheme
+    SegmentedListItem(
+        selected = selected,
+        onClick = withTap(onClick),
+        shapes = shapes,
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        colors = ListItemDefaults.segmentedColors(containerColor = cardColor),
+        leadingContent = { ProfileBadge(profile) },
+        trailingContent = {
+            AnimatedVisibility(
+                active,
+                enter = scaleIn(barSpring(), 0.6f) + fadeIn(motion.defaultEffectsSpec()),
+                exit = scaleOut(motion.fastSpatialSpec(), 0.6f) + fadeOut(motion.fastEffectsSpec()),
+            ) { ActiveLabel() }
+        },
+        supportingContent = { Text(profile.whenSummary(), Modifier.padding(top = 2.dp)) },
+    ) { RowTitle(profile.name) }
+}
+
+/**
+ * The color of the profile, as the icons in the settings of a Pixel: a soft background, and the icon in a stronger tone
+ * of the same color. The shape sets it apart from buttons.
+ */
 @Composable
 private fun ProfileBadge(profile: Profile) {
     val look = profile.look
-    val color = if (look is LedState.On) look.code.color.screenColor else MaterialTheme.colorScheme.outlineVariant
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background.luminance() < 0.5f
+    val tone = (look as? LedState.On)?.code?.color?.screenColor
+    val motion = MaterialTheme.motionScheme
+    val container by animateColorAsState(
+        // On the page color, not on the row, so that it stays the same when the row is selected.
+        tone?.copy(alpha = if (dark) 0.3f else 0.24f)?.compositeOver(colors.surface) ?: colors.surfaceContainerHighest,
+        motion.defaultEffectsSpec(),
+        label = "badge",
+    )
+    val content by animateColorAsState(
+        tone?.let { if (dark) lerp(it, Color.White, 0.3f) else lerp(it, Color.Black, 0.4f) } ?: colors.onSurfaceVariant,
+        motion.defaultEffectsSpec(),
+        label = "badge icon",
+    )
     Box(
-        Modifier.size(44.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(color),
+        Modifier.size(44.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(container),
         contentAlignment = Alignment.Center,
     ) {
         val icon = optionalScenes.firstOrNull { it in profile.scenes }?.icon ?: Icons.Rounded.Lightbulb
-        Icon(icon, contentDescription = null, Modifier.size(22.dp), tint = Color.Black.copy(alpha = 0.75f))
+        Icon(icon, contentDescription = null, Modifier.size(24.dp), tint = content)
     }
 }
 
 @Composable
-fun ActiveLabel(modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.tertiaryContainer)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val color = MaterialTheme.colorScheme.onTertiaryContainer
-        Icon(Icons.Rounded.Check, contentDescription = null, Modifier.size(16.dp), tint = color)
-        Text(stringResource(R.string.ui_active), color = color, style = MaterialTheme.typography.labelMediumEmphasized)
-    }
+private fun ActiveLabel() {
+    // The strongest pair of the theme: this is what one looks for in the list.
+    val color = MaterialTheme.colorScheme.onPrimary
+    Box(
+        Modifier.size(32.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { Icon(Icons.Rounded.Check, stringResource(R.string.ui_active), Modifier.size(20.dp), tint = color) }
 }
 
 @Composable
-private fun ReplacedCard(actions: LuminoActions) {
+private fun ReplacedCard(actions: LuminoActions, modifier: Modifier) {
     Card(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        modifier.fillMaxWidth().padding(bottom = 16.dp),
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.tertiaryContainer),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.ui_replaced_title), style = MaterialTheme.typography.titleMediumEmphasized)
+            Text(stringResource(R.string.ui_replaced_title), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.ui_replaced_text), style = MaterialTheme.typography.bodyMedium)
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    actions::applyAgain,
+                    withTap(actions::applyAgain),
+                    shapes = ButtonDefaults.shapes(),
                     colors = ButtonDefaults.buttonColors(
                         MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary,
                     ),
                 ) { Text(stringResource(R.string.ui_apply_again)) }
                 TextButton(
-                    actions::keepCurrentLights,
+                    withTap(actions::keepCurrentLights),
+                    shapes = ButtonDefaults.shapes(),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
                 ) { Text(stringResource(R.string.ui_keep_current)) }
             }

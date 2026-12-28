@@ -1,17 +1,27 @@
 package io.github.motzarello.lumino.prototype
 
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Science
+import io.github.motzarello.lumino.ui.common.Science
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.ViewModel
 import io.github.motzarello.lumino.led.LedCode
 import io.github.motzarello.lumino.led.LedColor
@@ -26,6 +36,7 @@ import io.github.motzarello.lumino.ui.LuminoUiState
 import io.github.motzarello.lumino.ui.onboarding.OnboardingScreen
 import io.github.motzarello.lumino.ui.settings.SettingsItem
 import io.github.motzarello.lumino.ui.theme.LuminoTheme
+import kotlinx.coroutines.launch
 
 /** The real screens with made-up data, kept in memory only. Texts used only here are not translated. */
 class PrototypeActivity : ComponentActivity() {
@@ -34,14 +45,23 @@ class PrototypeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        model.message = { Toast.makeText(this, it, Toast.LENGTH_SHORT).show() }
         setContent {
             LuminoTheme {
-                Crossfade(model.onboarding, label = "start") { onboarding ->
-                    if (onboarding) {
-                        OnboardingScreen(model.state, model)
-                    } else {
-                        LuminoApp(model.state, model, model.extraSettings)
+                val motion = MaterialTheme.motionScheme
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    AnimatedContent(
+                        model.onboarding,
+                        transitionSpec = {
+                            (fadeIn(motion.slowEffectsSpec()) + scaleIn(motion.defaultSpatialSpec(), 0.92f))
+                                .togetherWith(fadeOut(motion.fastEffectsSpec()))
+                        },
+                        label = "start",
+                    ) { onboarding ->
+                        if (onboarding) {
+                            OnboardingScreen(model.state, model)
+                        } else {
+                            LuminoApp(model.state, model, model.messages, model.extraSettings)
+                        }
                     }
                 }
             }
@@ -50,7 +70,7 @@ class PrototypeActivity : ComponentActivity() {
 }
 
 class PrototypeModel : ViewModel(), LuminoActions {
-    var message: (String) -> Unit = {}
+    val messages = SnackbarHostState()
     var onboarding by mutableStateOf(true)
         private set
     var state by mutableStateOf(
@@ -76,6 +96,11 @@ class PrototypeModel : ViewModel(), LuminoActions {
             state = state.copy(permissionGranted = false, activeId = null, replaced = false)
         },
     )
+
+    private fun message(text: String) {
+        messages.currentSnackbarData?.dismiss()
+        viewModelScope.launch { messages.showSnackbar(text) }
+    }
 
     private fun profile(name: String, color: LedColor, effect: LedEffect, vararg scenes: LedScene) =
         Profile(Profile.newId(), name, LedState.On(LedCode(LedZone.BOTH, effect, color)), scenes.toSet())

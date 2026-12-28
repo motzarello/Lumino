@@ -2,11 +2,11 @@ package io.github.motzarello.lumino.ui.profiles
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BatteryChargingFull
-import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material.icons.rounded.WindPower
+import io.github.motzarello.lumino.ui.common.BatteryChargingFull
+import io.github.motzarello.lumino.ui.common.Lightbulb
+import io.github.motzarello.lumino.ui.common.MusicNote
+import io.github.motzarello.lumino.ui.common.SportsEsports
+import io.github.motzarello.lumino.ui.common.WaterDrop
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -47,7 +47,7 @@ val LedScene.icon: ImageVector
         LedScene.GAME -> Icons.Rounded.SportsEsports
         LedScene.SOUND -> Icons.Rounded.MusicNote
         LedScene.CHARGE -> Icons.Rounded.BatteryChargingFull
-        LedScene.COOL -> Icons.Rounded.WindPower
+        LedScene.COOL -> Icons.Rounded.WaterDrop
     }
 
 @get:StringRes

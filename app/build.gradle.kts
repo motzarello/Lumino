@@ -3,7 +3,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -27,6 +26,13 @@ android {
             initWith(getByName("debug"))
             applicationIdSuffix = ".prototype"
             matchingFallbacks += "debug"
+            // As fast as a release: a debug build is several times slower, and its animations stutter.
+            // With -Pdraft it builds much sooner, to check only how the screens look.
+            val draft = providers.gradleProperty("draft").isPresent
+            isDebuggable = draft
+            isMinifyEnabled = !draft
+            isShrinkResources = !draft
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
 
@@ -48,7 +54,8 @@ kotlin {
         optIn.addAll(
             "androidx.compose.material3.ExperimentalMaterial3Api",
             "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
-            "androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi",
+            "androidx.compose.animation.core.ExperimentalTransitionApi",
+            "androidx.compose.animation.ExperimentalAnimationApi",
         )
     }
 }
@@ -61,11 +68,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.navigation.suite)
     implementation(libs.androidx.compose.icons)
-    implementation(libs.androidx.adaptive.navigation3)
-    implementation(libs.androidx.navigation3.ui)
-    implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.datastore)
     implementation(libs.shizuku.api)
