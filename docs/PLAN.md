@@ -151,7 +151,7 @@ Lumino compares the values it last wrote with the current ones when the app or t
 |---|---|---|
 | None | No active profile | Profiles only |
 | Active | Every covered scene holds the values Lumino wrote | The profile is marked as active |
-| Replaced | At least one covered scene differs | "Lights modified outside Lumino", with **Reapply** and **Keep** |
+| Replaced | At least one covered scene differs | "Lights modified outside Lumino", with **Reapply** and **Keep**, in the list and on the page of that profile |
 
 **Keep** leaves the changed scenes as they are, restores the others and leaves no active profile. If `GAME` was changed, `lighting_config_game` is set to the same code, so that the old one does not come back at boot.
 
@@ -225,7 +225,12 @@ Run on 28 December 2026 with version 0.2.0, reading the settings over ADB after 
 
 Also passed: editing the active profile, deleting it, trying a look, leaving the app during a trial, and killing it during a trial. The tile follows a change made outside while the quick settings are open, and opens the app without the permission.
 
-Light Strip lights the color shown on its page as a preview, without saving it. If its page is left open while a profile is applied, going back to it lights the old color again, and leaving it brings the profile back. Lumino reports nothing, because nothing was changed. Only a tap on a color saves it.
+Light Strip remembers the last color shown on its page, and brings it back without a tap:
+
+- Opening Lighting mode from its list saves the old color again. Lumino reports it as a change made outside.
+- Going back to a page left open only lights the old color, as a preview. Leaving it brings the profile back, so Lumino reports nothing. In one test the old color was seen to stay. It did not happen again in six more attempts, watching the LEDs: at most they flash in the old color, then the profile comes back, as in the log.
+
+That test also showed that the notice was missing from the page of a profile when the list is not next to it. It is there now.
 
 **Done when** all these tests pass and a profile stays visible during games, audio, charging and cooling, if the user chose so.
 

@@ -221,7 +221,7 @@ fun NoticeCard(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) 
 ) { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content) }
 
 @Composable
-private fun ReplacedCard(actions: LuminoActions, modifier: Modifier) = NoticeCard(modifier) {
+fun ReplacedCard(actions: LuminoActions, modifier: Modifier) = NoticeCard(modifier) {
     Text(stringResource(R.string.ui_replaced_title), style = MaterialTheme.typography.titleMedium)
     Text(stringResource(R.string.ui_replaced_text), style = MaterialTheme.typography.bodyMedium)
     FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

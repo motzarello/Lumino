@@ -1,7 +1,12 @@
 package io.github.motzarello.lumino.ui.profiles
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -101,6 +106,13 @@ fun ProfileDetail(
             modifier = Modifier.padding(top = 8.dp, bottom = 16.dp).fillMaxWidth().clip(MaterialTheme.shapes.extraLarge),
             cooling = LedScene.COOL in profile.scenes,
         )
+        // Next to the page, the list says it already.
+        val motion = MaterialTheme.motionScheme
+        AnimatedVisibility(
+            onBack != null && state.replaced && profile.id == state.activeId,
+            enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.slowEffectsSpec()),
+            exit = shrinkVertically(motion.defaultSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
+        ) { ReplacedCard(actions, Modifier) }
         AnimatedContent(
             targetState = place,
             modifier = Modifier.weight(1f),
