@@ -27,6 +27,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,7 +49,9 @@ import io.github.motzarello.lumino.R
 import io.github.motzarello.lumino.ui.LuminoActions
 import io.github.motzarello.lumino.ui.LuminoUiState
 import io.github.motzarello.lumino.ui.common.ContentWindow
+import io.github.motzarello.lumino.ui.common.Description
 import io.github.motzarello.lumino.ui.common.Language
+import io.github.motzarello.lumino.ui.common.MainTitle
 import io.github.motzarello.lumino.ui.common.Restore
 import io.github.motzarello.lumino.ui.common.RowGroup
 import io.github.motzarello.lumino.ui.common.RowIcon
@@ -53,7 +59,6 @@ import io.github.motzarello.lumino.ui.common.RowTitle
 import io.github.motzarello.lumino.ui.common.RowsCorner
 import io.github.motzarello.lumino.ui.common.School
 import io.github.motzarello.lumino.ui.common.ScreenMargin
-import io.github.motzarello.lumino.ui.common.MainTitle
 import io.github.motzarello.lumino.ui.common.rowShapes
 import io.github.motzarello.lumino.ui.common.withTap
 import io.github.motzarello.lumino.ui.theme.cardColor
@@ -153,7 +158,14 @@ private fun AppRows(actions: LuminoActions, extra: List<SettingsItem>) = RowGrou
         // The name of the language in that language, as in the list of the system.
         locale.getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) },
     ) { context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, "package:${context.packageName}".toUri())) }
-    val rows = listOf(language, intro) + extra
+    var showLicenses by rememberSaveable { mutableStateOf(false) }
+    val licenses = SettingsItem(
+        Icons.Rounded.Description,
+        stringResource(R.string.ui_settings_licenses),
+        stringResource(R.string.ui_settings_licenses_text),
+    ) { showLicenses = true }
+    if (showLicenses) LicensesSheet { showLicenses = false }
+    val rows = listOf(language, intro, licenses) + extra
     rows.forEachIndexed { index, row -> Item(row, index, rows.size) }
 }
 

@@ -87,10 +87,13 @@
     <string name="ui_auto_status_app">Attivi. In uso il profilo dell\'app aperta</string>
     <string name="ui_auto_missing">App non più installata</string>
     <string name="ui_auto_status_empty">Attivi. Aggiungi un\'app per iniziare</string>
+    <string name="ui_auto_status_no_profiles">Attivi. Crea un profilo per iniziare</string>
     <string name="ui_auto_status_paused">In pausa: luci modificate fuori da Lumino</string>
     <string name="ui_auto_others">Schermata Home e altre app</string>
     <string name="ui_auto_original">Luci originali</string>
     <string name="ui_auto_others_text">Le app senza associazione mostrano l\'ultimo profilo applicato manualmente.</string>
+    <string name="ui_auto_no_profiles">Crea un profilo, poi associalo a un\'app: verrà applicato all\'apertura dell\'app.</string>
+    <string name="ui_auto_first_profile">Crea il primo profilo</string>
     <string name="ui_auto_interrupted">Automazione interrotta</string>
     <string name="ui_auto_interrupted_text">Il sistema ha chiuso Lumino in background. Verifica le impostazioni dell\'attività in background.</string>
     <string name="ui_auto_check">Verifica</string>
@@ -119,6 +122,8 @@
     <string name="ui_settings_language">Lingua</string>
     <string name="ui_settings_intro">Introduzione</string>
     <string name="ui_settings_intro_text">Panoramica di Lumino in quattro passaggi</string>
+    <string name="ui_settings_licenses">Licenze</string>
+    <string name="ui_settings_licenses_text">Lumino e il software che contiene</string>
     <string name="ui_settings_about_text">Progetto non ufficiale</string>
     <string name="ui_settings_version">Versione %1$s</string>
     <string name="ui_group_lights">Luci</string>

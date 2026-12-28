@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lock
@@ -66,7 +67,9 @@ import io.github.motzarello.lumino.ui.common.AutoAwesome
 import io.github.motzarello.lumino.ui.common.CheckSwitch
 import io.github.motzarello.lumino.ui.common.ContentWindow
 import io.github.motzarello.lumino.ui.common.EmptyPage
+import io.github.motzarello.lumino.ui.common.HeroButton
 import io.github.motzarello.lumino.ui.common.MainTitle
+import io.github.motzarello.lumino.ui.common.Palette
 import io.github.motzarello.lumino.ui.common.RowIcon
 import io.github.motzarello.lumino.ui.common.RowTitle
 import io.github.motzarello.lumino.ui.common.RowsCorner
@@ -83,6 +86,7 @@ import io.github.motzarello.lumino.ui.theme.cardColor
  * Which app shows which profile.
  *
  * @param adding the button of the bar was pressed. [onAdded] is called when its sheet closes.
+ * @param onNewProfile without profiles there is nothing to link, and the bar has no button: the page offers this instead.
  */
 @Composable
 fun AutomationScreen(
@@ -91,6 +95,7 @@ fun AutomationScreen(
     actions: LuminoActions,
     adding: Boolean,
     onAdded: () -> Unit,
+    onNewProfile: () -> Unit,
     wide: Boolean,
     padding: PaddingValues,
 ) {
@@ -117,7 +122,14 @@ fun AutomationScreen(
                 PaddingValues(bottom = bottom + 16.dp),
                 Modifier.width(360.dp).padding(top = padding.calculateTopPadding()).clip(ContentWindow(0.dp, 0.dp, RowsCorner)),
             ) { MainTitle(title) }
-            if (shown == null) {
+            if (state.profiles.isEmpty()) {
+                EmptyPage(
+                    icon = Icons.Rounded.Palette,
+                    title = R.string.ui_no_profiles,
+                    text = R.string.ui_auto_no_profiles,
+                    modifier = Modifier.weight(1f).padding(top = padding.calculateTopPadding(), bottom = bottom),
+                ) { HeroButton(stringResource(R.string.ui_auto_first_profile), withTap(onNewProfile), icon = Icons.Rounded.Add) }
+            } else if (shown == null) {
                 EmptyPage(
                     icon = Icons.Rounded.AutoAwesome,
                     title = R.string.ui_automation_title,
@@ -147,6 +159,7 @@ fun AutomationScreen(
             listState,
             PaddingValues(ScreenMargin, 0.dp, ScreenMargin, padding.calculateBottomPadding()),
             Modifier.padding(top = padding.calculateTopPadding()).clip(ContentWindow(ScreenMargin, ScreenMargin, RowsCorner)),
+            onNewProfile,
         ) { MainTitle(title) }
         links.find { it.app.packageName == editing }?.let { EditSheet(it, automation, state, actions) { editing = null } }
     }
@@ -154,6 +167,7 @@ fun AutomationScreen(
     if (explaining) BackgroundDialog({ explaining = false }, automation.actions::confirmBackground)
 }
 
+/** @param onNewProfile null if the first profile is offered next to the list. */
 @Composable
 private fun AutomationList(
     automation: Automation,
@@ -165,6 +179,7 @@ private fun AutomationList(
     listState: LazyListState,
     padding: PaddingValues,
     modifier: Modifier = Modifier,
+    onNewProfile: (() -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
 ) {
     val motion = MaterialTheme.motionScheme
@@ -183,7 +198,7 @@ private fun AutomationList(
         if (title != null) item(key = "title") { title() }
         if (ui.interrupted) item(key = "interrupted") { InterruptedCard(onExplain, moving()) }
         if (ui.on && state.replaced) item(key = "replaced") { ReplacedCard(state.lightPlayOff, actions, moving()) }
-        item(key = "switch") { MainSwitch(ui, state.replaced, automation.actions::setOn, moving()) }
+        item(key = "switch") { MainSwitch(ui, state, automation.actions::setOn, moving()) }
         if (!ui.ready) {
             item(key = "setup") { GroupLabel(R.string.ui_auto_setup, moving()) }
             item(key = "access") {
@@ -199,44 +214,59 @@ private fun AutomationList(
                 )
             }
         }
-        item(key = "apps") { GroupLabel(R.string.ui_auto_apps, moving()) }
-        itemsIndexed(ui.links, key = { _, link -> link.app.packageName }) { index, link ->
-            val profile = state.profiles.find { it.id == link.profileId }
-            SegmentedListItem(
-                selected = link.app.packageName == selected,
-                onClick = withTap { onOpen(link.app.packageName) },
-                shapes = rowShapes(index, ui.links.size + 1),
-                modifier = moving(),
-                verticalAlignment = Alignment.CenterVertically,
-                colors = ListItemDefaults.segmentedColors(containerColor = cardColor),
-                leadingContent = { AppIcon(link.app) },
-                trailingContent = profile?.let { { ProfileBadge(it) } },
-                supportingContent = {
-                    Text(if (link.app.missing) stringResource(R.string.ui_auto_missing) else profile?.name.orEmpty(), Modifier.padding(top = 2.dp))
-                },
-            ) { RowTitle(link.app.name) }
-        }
-        item(key = "others") {
-            val main = state.profiles.find { it.id == ui.mainId }
-            SegmentedListItem(
-                shapes = rowShapes(ui.links.size, ui.links.size + 1),
-                modifier = moving(),
-                verticalAlignment = Alignment.CenterVertically,
-                colors = ListItemDefaults.segmentedColors(containerColor = cardColor),
-                leadingContent = { RowIcon(Icons.Rounded.Home) },
-                trailingContent = main?.let { { ProfileBadge(it) } },
-                supportingContent = {
-                    Text(main?.name ?: stringResource(R.string.ui_auto_original), Modifier.padding(top = 2.dp))
-                },
-            ) { RowTitle(stringResource(R.string.ui_auto_others)) }
-        }
-        item(key = "help") {
-            Text(
-                stringResource(R.string.ui_auto_others_text),
-                moving().padding(start = 8.dp, top = 8.dp, end = 8.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-            )
+        if (state.profiles.isNotEmpty()) {
+            item(key = "apps") { GroupLabel(R.string.ui_auto_apps, moving()) }
+            itemsIndexed(ui.links, key = { _, link -> link.app.packageName }) { index, link ->
+                val profile = state.profiles.find { it.id == link.profileId }
+                SegmentedListItem(
+                    selected = link.app.packageName == selected,
+                    onClick = withTap { onOpen(link.app.packageName) },
+                    shapes = rowShapes(index, ui.links.size + 1),
+                    modifier = moving(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    colors = ListItemDefaults.segmentedColors(containerColor = cardColor),
+                    leadingContent = { AppIcon(link.app) },
+                    trailingContent = profile?.let { { ProfileBadge(it) } },
+                    supportingContent = {
+                        Text(if (link.app.missing) stringResource(R.string.ui_auto_missing) else profile?.name.orEmpty(), Modifier.padding(top = 2.dp))
+                    },
+                ) { RowTitle(link.app.name) }
+            }
+            item(key = "others") {
+                val main = state.profiles.find { it.id == ui.mainId }
+                SegmentedListItem(
+                    shapes = rowShapes(ui.links.size, ui.links.size + 1),
+                    modifier = moving(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    colors = ListItemDefaults.segmentedColors(containerColor = cardColor),
+                    leadingContent = { RowIcon(Icons.Rounded.Home) },
+                    trailingContent = main?.let { { ProfileBadge(it) } },
+                    supportingContent = {
+                        Text(main?.name ?: stringResource(R.string.ui_auto_original), Modifier.padding(top = 2.dp))
+                    },
+                ) { RowTitle(stringResource(R.string.ui_auto_others)) }
+            }
+            item(key = "help") {
+                Text(
+                    stringResource(R.string.ui_auto_others_text),
+                    moving().padding(start = 8.dp, top = 8.dp, end = 8.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        } else if (onNewProfile != null) {
+            item(key = "apps") { GroupLabel(R.string.ui_auto_apps, moving()) }
+            item(key = "first") {
+                SegmentedListItem(
+                    withTap(onNewProfile),
+                    rowShapes(0, 1),
+                    moving(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    colors = ListItemDefaults.segmentedColors(containerColor = cardColor),
+                    leadingContent = { RowIcon(Icons.Rounded.Add) },
+                    supportingContent = { Text(stringResource(R.string.ui_auto_no_profiles), Modifier.padding(top = 2.dp)) },
+                ) { RowTitle(stringResource(R.string.ui_auto_first_profile)) }
+            }
         }
         if (ui.ready) {
             item(key = "background") {
@@ -260,7 +290,7 @@ private fun GroupLabel(text: Int, modifier: Modifier) =
 
 /** The first thing on the page: takes the color of the theme when automation is on. */
 @Composable
-private fun MainSwitch(ui: AutomationUi, replaced: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier) {
+private fun MainSwitch(ui: AutomationUi, state: LuminoUiState, onChange: (Boolean) -> Unit, modifier: Modifier) {
     val haptics = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
@@ -277,7 +307,8 @@ private fun MainSwitch(ui: AutomationUi, replaced: Boolean, onChange: (Boolean) 
     val status = when {
         !ui.ready -> R.string.ui_auto_status_setup
         !ui.on -> R.string.ui_auto_status_off
-        replaced -> R.string.ui_auto_status_paused
+        state.replaced -> R.string.ui_auto_status_paused
+        state.profiles.isEmpty() -> R.string.ui_auto_status_no_profiles
         ui.links.isEmpty() -> R.string.ui_auto_status_empty
         else -> R.string.ui_auto_status_on
     }

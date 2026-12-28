@@ -87,10 +87,13 @@
     <string name="ui_auto_status_app">On. Showing the profile of the open app</string>
     <string name="ui_auto_missing">App no longer installed</string>
     <string name="ui_auto_status_empty">On. Add an app to begin</string>
+    <string name="ui_auto_status_no_profiles">On. Create a profile to begin</string>
     <string name="ui_auto_status_paused">Paused: lights modified outside Lumino</string>
     <string name="ui_auto_others">Home screen and other apps</string>
     <string name="ui_auto_original">Original lights</string>
     <string name="ui_auto_others_text">Apps without an association show the last profile applied manually.</string>
+    <string name="ui_auto_no_profiles">Create a profile, then associate it with an app: it will be applied when the app opens.</string>
+    <string name="ui_auto_first_profile">Create first profile</string>
     <string name="ui_auto_interrupted">Automation interrupted</string>
     <string name="ui_auto_interrupted_text">The system closed Lumino in the background. Verify the background activity settings.</string>
     <string name="ui_auto_check">Verify</string>
@@ -119,6 +122,8 @@
     <string name="ui_settings_language">Language</string>
     <string name="ui_settings_intro">Introduction</string>
     <string name="ui_settings_intro_text">Overview of Lumino in four steps</string>
+    <string name="ui_settings_licenses">Licenses</string>
+    <string name="ui_settings_licenses_text">Lumino and the software it contains</string>
     <string name="ui_settings_about_text">Unofficial project</string>
     <string name="ui_settings_version">Version %1$s</string>
     <string name="ui_group_lights">Lights</string>

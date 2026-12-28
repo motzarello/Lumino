@@ -23,9 +23,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-/** What a page is for, while there is nothing else to show. */
+/** What a page is for, while there is nothing else to show. [action] is what to do about it, if no button nearby already does. */
 @Composable
-fun EmptyPage(icon: ImageVector, @StringRes title: Int, @StringRes text: Int, modifier: Modifier = Modifier) {
+fun EmptyPage(
+    icon: ImageVector,
+    @StringRes title: Int,
+    @StringRes text: Int,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
+) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier.fillMaxSize(),
@@ -49,5 +55,6 @@ fun EmptyPage(icon: ImageVector, @StringRes title: Int, @StringRes text: Int, mo
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
+        if (action != null) Box(Modifier.padding(top = 8.dp)) { action() }
     }
 }
