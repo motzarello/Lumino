@@ -114,6 +114,7 @@ fun ProfileList(
         if (state.replaced) {
             item(key = "replaced") {
                 ReplacedCard(
+                    state.lightPlayOff,
                     actions,
                     Modifier.animateItem(motion.defaultEffectsSpec(), motion.defaultSpatialSpec(), motion.fastEffectsSpec()),
                 )
@@ -221,9 +222,11 @@ fun NoticeCard(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) 
 ) { Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content) }
 
 @Composable
-fun ReplacedCard(actions: LuminoActions, modifier: Modifier) = NoticeCard(modifier) {
-    Text(stringResource(R.string.ui_replaced_title), style = MaterialTheme.typography.titleMedium)
-    Text(stringResource(R.string.ui_replaced_text), style = MaterialTheme.typography.bodyMedium)
+fun ReplacedCard(lightPlayOff: Boolean, actions: LuminoActions, modifier: Modifier) = NoticeCard(modifier) {
+    val title = if (lightPlayOff) R.string.ui_light_play_off_title else R.string.ui_replaced_title
+    val text = if (lightPlayOff) R.string.ui_light_play_off_text else R.string.ui_replaced_text
+    Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(text), style = MaterialTheme.typography.bodyMedium)
     FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(
             withTap(actions::applyAgain),
@@ -231,11 +234,14 @@ fun ReplacedCard(actions: LuminoActions, modifier: Modifier) = NoticeCard(modifi
             colors = ButtonDefaults.buttonColors(
                 MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary,
             ),
-        ) { Text(stringResource(R.string.ui_apply_again)) }
-        TextButton(
-            withTap(actions::keepCurrentLights),
-            shapes = ButtonDefaults.shapes(),
-            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
-        ) { Text(stringResource(R.string.ui_keep_current)) }
+        ) { Text(stringResource(if (lightPlayOff) R.string.ui_light_play_on else R.string.ui_apply_again)) }
+        // Nothing else to keep: the profile is only waiting.
+        if (!lightPlayOff) {
+            TextButton(
+                withTap(actions::keepCurrentLights),
+                shapes = ButtonDefaults.shapes(),
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
+            ) { Text(stringResource(R.string.ui_keep_current)) }
+        }
     }
 }

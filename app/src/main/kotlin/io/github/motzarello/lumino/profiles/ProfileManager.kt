@@ -24,7 +24,13 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** What is known about the lights. [status] is null when they cannot be read, and [problem] says why. */
-data class Lights(val on: Boolean = true, val status: LedStatus? = null, val problem: ConfigProblem? = null)
+data class Lights(
+    val on: Boolean = true,
+    val status: LedStatus? = null,
+    val problem: ConfigProblem? = null,
+    /** The lights of the profile are still there, but Light Play is off and does not show them. */
+    val lightPlayOff: Boolean = false,
+)
 
 /**
  * Keeps the profiles and the lights in step. One per process, and one change at a time.
@@ -162,7 +168,7 @@ class ProfileManager(
 
     private fun look() {
         mutableLights.value = try {
-            leds.inspect().let { Lights(it.lightsOn, it.status) }
+            leds.inspect().let { Lights(it.lightsOn, it.status, lightPlayOff = it.lightPlayOff) }
         } catch (error: ConfigException) {
             Lights(problem = error.problem)
         }

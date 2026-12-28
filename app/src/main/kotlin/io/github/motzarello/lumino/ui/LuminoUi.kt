@@ -28,6 +28,8 @@ data class LuminoUiState(
     val permissionGranted: Boolean = false,
     /** Something else, such as Light Strip, changed the lights of the active profile. */
     val replaced: Boolean = false,
+    /** Of what is [replaced], only this changed: the mode that shows the profile was turned off. */
+    val lightPlayOff: Boolean = false,
     /** Why profiles cannot be seen on the tablet, if there is a reason. */
     @param:StringRes val notice: Int? = null,
     val adbCommand: String = "",

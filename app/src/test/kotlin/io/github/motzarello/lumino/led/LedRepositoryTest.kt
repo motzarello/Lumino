@@ -31,6 +31,33 @@ class LedRepositoryTest {
     }
 
     @Test
+    fun `Light Play turned off is told apart from another color`() {
+        repository.apply(red, setOf(LedScene.COOL))
+        assertFalse(repository.inspect().lightPlayOff)
+
+        settings.values[LedKey.COLOR_SWITCH.key] = "0"
+        assertEquals(LedStatus.REPLACED, status())
+        assertTrue(repository.inspect().lightPlayOff)
+        changeOutside(LedScene.COLOR, SceneValue(redCode, false))
+        assertTrue(repository.inspect().lightPlayOff)
+
+        changeOutside(LedScene.COOL, SceneValue("01_02002005", true))
+        assertFalse(repository.inspect().lightPlayOff)
+
+        repository.apply(red, setOf(LedScene.COOL))
+        assertEquals("1", value(LedKey.COLOR_SWITCH))
+        assertEquals(LedStatus.ACTIVE, status())
+    }
+
+    @Test
+    fun `turning Light Play on over a profile that is off is another change`() {
+        repository.apply(LedState.Off)
+        settings.values[LedKey.COLOR_SWITCH.key] = "1"
+        assertEquals(LedStatus.REPLACED, status())
+        assertFalse(repository.inspect().lightPlayOff)
+    }
+
+    @Test
     fun `a profile without extra scenes changes only the color scene`() {
         settings.values[LedKey.COLOR_SWITCH.key] = "0"
         assertEquals(ApplyResult.Success, repository.apply(red))

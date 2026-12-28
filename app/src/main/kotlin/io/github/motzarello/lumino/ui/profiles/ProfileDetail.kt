@@ -112,7 +112,7 @@ fun ProfileDetail(
             onBack != null && state.replaced && profile.id == state.activeId,
             enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.slowEffectsSpec()),
             exit = shrinkVertically(motion.defaultSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
-        ) { ReplacedCard(actions, Modifier) }
+        ) { ReplacedCard(state.lightPlayOff, actions, Modifier) }
         AnimatedContent(
             targetState = place,
             modifier = Modifier.weight(1f),

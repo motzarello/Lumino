@@ -24,7 +24,10 @@ enum class LedStatus {
     REPLACED,
 }
 
-data class LedSnapshot(val lightsOn: Boolean, val status: LedStatus) {
+/**
+ * @param lightPlayOff the profile is [LedStatus.REPLACED] only because Light Play, the mode that shows it, was turned off.
+ */
+data class LedSnapshot(val lightsOn: Boolean, val status: LedStatus, val lightPlayOff: Boolean = false) {
     val hasBackup: Boolean get() = status != LedStatus.NONE
 }
 
@@ -57,8 +60,17 @@ class LedRepository(
             overrides.all { (scene, override) -> current[scene] == override.written } -> LedStatus.ACTIVE
             else -> LedStatus.REPLACED
         }
-        return LedSnapshot(lightsOn = read(KEY_MAIN_SWITCH) == ON, status = status)
+        return LedSnapshot(
+            lightsOn = read(KEY_MAIN_SWITCH) == ON,
+            status = status,
+            lightPlayOff = status == LedStatus.REPLACED &&
+                overrides.all { (scene, override) -> current[scene]?.withLightPlayOn(scene) == override.written },
+        )
     }
+
+    /** The tile of the system changes only the key, Light Strip the JSON too. */
+    private fun SceneState.withLightPlayOn(scene: LedScene) =
+        if (scene == LedScene.COLOR) SceneState(value.copy(enabled = true), keys + (LedKey.COLOR_SWITCH to ON)) else this
 
     /** Covers [scenes] and always COLOR. Scenes covered until now and no longer wanted get their original back. */
     @Synchronized

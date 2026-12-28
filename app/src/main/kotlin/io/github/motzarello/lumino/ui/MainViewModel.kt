@@ -172,6 +172,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application), L
             profiles = (profiles + added).filterNot { it.id in deleting },
             activeId = book?.activeId?.takeIf { lights.status == LedStatus.ACTIVE || lights.status == LedStatus.REPLACED },
             replaced = book?.activeId != null && lights.status == LedStatus.REPLACED,
+            lightPlayOff = lights.lightPlayOff,
             permissionGranted = granter.isGranted,
             notice = when {
                 !DeviceSupport.isSupported -> R.string.device_unsupported

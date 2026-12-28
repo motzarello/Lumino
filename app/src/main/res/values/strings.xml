@@ -27,6 +27,7 @@
     <!-- Under the name of the tile: longer than about 11 letters, it scrolls. -->
     <string name="tile_none">Inactive</string>
     <string name="tile_replaced">Modified</string>
+    <string name="tile_light_play_off">LEDs off</string>
     <string name="tile_setup">Set up</string>
     <string name="tile_problem">Verify</string>
 </resources>

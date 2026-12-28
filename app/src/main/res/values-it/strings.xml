@@ -25,6 +25,7 @@
     <string name="problem_malformed">Le impostazioni delle luci hanno un formato imprevisto. Le modifiche sono disabilitate.</string>
     <string name="tile_none">Non attivo</string>
     <string name="tile_replaced">Modificate</string>
+    <string name="tile_light_play_off">LED spenti</string>
     <string name="tile_setup">Configura</string>
     <string name="tile_problem">Verifica</string>
 </resources>

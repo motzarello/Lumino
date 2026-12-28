@@ -95,7 +95,11 @@ private fun TileSheet(state: LuminoUiState, actions: LuminoActions, messages: Sn
                         style = MaterialTheme.typography.titleLarge,
                     )
                 }
-                val notice = state.notice ?: if (state.replaced) R.string.ui_replaced_title else null
+                val notice = state.notice ?: when {
+                    state.lightPlayOff && state.replaced -> R.string.ui_light_play_off_title
+                    state.replaced -> R.string.ui_replaced_title
+                    else -> null
+                }
                 notice?.let {
                     item { NoticeCard(Modifier) { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium) } }
                 }

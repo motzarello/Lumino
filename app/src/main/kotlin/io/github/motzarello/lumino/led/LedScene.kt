@@ -5,7 +5,7 @@ package io.github.motzarello.lumino.led
  * alerts, so Lumino leaves them alone.
  */
 enum class LedScene(val id: String) {
-    /** "Lighting mode" in Light Strip. Every profile covers it. */
+    /** "Lighting mode" in Light Strip, "Light Play" in the quick settings. Every profile covers it. */
     COLOR("COLOR"),
     GAME("GAME"),
     SOUND("SOUND"),

@@ -17,6 +17,7 @@ class TileStatusTest {
     fun `names the profile only while its lights are there`() {
         assertEquals(TileStatus.InUse("Off"), tileStatus(true, book, Lights(status = LedStatus.ACTIVE)))
         assertEquals(TileStatus.Replaced, tileStatus(true, book, Lights(status = LedStatus.REPLACED)))
+        assertEquals(TileStatus.LightPlayOff, tileStatus(true, book, Lights(status = LedStatus.REPLACED, lightPlayOff = true)))
         assertEquals(TileStatus.NoProfile, tileStatus(true, book, Lights(status = LedStatus.NONE)))
         assertEquals(TileStatus.NoProfile, tileStatus(true, idle, Lights(status = LedStatus.ACTIVE)))
     }

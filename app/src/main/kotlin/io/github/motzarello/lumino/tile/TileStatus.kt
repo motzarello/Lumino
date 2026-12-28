@@ -10,6 +10,7 @@ sealed interface TileStatus {
     data object NeedsApp : TileStatus
     data object NoProfile : TileStatus
     data object Replaced : TileStatus
+    data object LightPlayOff : TileStatus
     data class InUse(val name: String) : TileStatus
 }
 
@@ -24,6 +25,10 @@ fun tileStatus(canWrite: Boolean, book: ProfileBook?, lights: Lights): TileStatu
         null -> TileStatus.NeedsApp
         LedStatus.NONE -> TileStatus.NoProfile
         LedStatus.ACTIVE -> if (active == null) TileStatus.NoProfile else TileStatus.InUse(active.name)
-        LedStatus.REPLACED -> if (active == null) TileStatus.NoProfile else TileStatus.Replaced
+        LedStatus.REPLACED -> when {
+            active == null -> TileStatus.NoProfile
+            lights.lightPlayOff -> TileStatus.LightPlayOff
+            else -> TileStatus.Replaced
+        }
     }
 }

@@ -153,6 +153,8 @@ Lumino compares the values it last wrote with the current ones when the app or t
 | Active | Every covered scene holds the values Lumino wrote | The profile is marked as active |
 | Replaced | At least one covered scene differs | "Lights modified outside Lumino", with **Reapply** and **Keep**, in the list and on the page of that profile |
 
+When only Light Play was turned off, the notice says so and offers **Turn on** instead: the profile is still in place, but not shown.
+
 **Keep** leaves the changed scenes as they are, restores the others and leaves no active profile. If `GAME` was changed, `lighting_config_game` is set to the same code, so that the old one does not come back at boot.
 
 An interrupted write also ends up as Replaced, so it needs no separate handling.

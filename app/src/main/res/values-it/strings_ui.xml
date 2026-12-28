@@ -23,12 +23,15 @@
     <string name="ui_no_profiles">Nessun profilo</string>
     <string name="ui_replaced_title">Luci modificate all\'esterno di Lumino</string>
     <string name="ui_replaced_text">Un\'altra app, come Light Strip, ha modificato i LED.</string>
+    <string name="ui_light_play_off_title">Modalità Light Play disattivata</string>
+    <string name="ui_light_play_off_text">Il profilo è pronto, ma le sue luci sono visibili solo con la Modalità Light Play attiva.</string>
+    <string name="ui_light_play_on">Riattiva</string>
     <string name="ui_apply_again">Riapplica</string>
     <string name="ui_keep_current">Mantieni</string>
     <string name="ui_card_lights">Luci</string>
     <string name="ui_card_when">Quando</string>
-    <string name="ui_only_lighting_mode">Solo in Modalità illuminazione</string>
-    <string name="ui_when_text">Il profilo è visibile in Modalità illuminazione. Giochi, audio, ricarica e raffreddamento hanno la precedenza e usano i propri colori, se non selezionati qui.</string>
+    <string name="ui_only_lighting_mode">Solo in Modalità Light Play</string>
+    <string name="ui_when_text">Il profilo è visibile con la Modalità Light Play attiva. Giochi, audio, ricarica e raffreddamento hanno la precedenza e usano i propri colori, se non selezionati qui.</string>
     <string name="ui_zone">Zona</string>
     <string name="ui_zone_both">Logo e scia</string>
     <string name="ui_zone_logo">Solo logo</string>

@@ -66,6 +66,7 @@ class LuminoTileService : TileService() {
             TileStatus.NeedsApp -> getString(if (canWrite) R.string.tile_problem else R.string.tile_setup)
             TileStatus.NoProfile -> getString(R.string.tile_none)
             TileStatus.Replaced -> getString(R.string.tile_replaced)
+            TileStatus.LightPlayOff -> getString(R.string.tile_light_play_off)
             is TileStatus.InUse -> status.name
         }
         tile.updateTile()

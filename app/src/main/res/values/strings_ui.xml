@@ -23,12 +23,15 @@
     <string name="ui_no_profiles">No profiles</string>
     <string name="ui_replaced_title">Lights modified outside Lumino</string>
     <string name="ui_replaced_text">Another app, such as Light Strip, modified the LEDs.</string>
+    <string name="ui_light_play_off_title">Light Play mode is off</string>
+    <string name="ui_light_play_off_text">The profile is ready, but its lights are visible only with Light Play mode on.</string>
+    <string name="ui_light_play_on">Turn on</string>
     <string name="ui_apply_again">Reapply</string>
     <string name="ui_keep_current">Keep</string>
     <string name="ui_card_lights">Lights</string>
     <string name="ui_card_when">When</string>
-    <string name="ui_only_lighting_mode">Only in Lighting mode</string>
-    <string name="ui_when_text">The profile is visible in Lighting mode. Games, audio, charging and cooling take precedence and use their own colors, unless selected here.</string>
+    <string name="ui_only_lighting_mode">Only in Light Play mode</string>
+    <string name="ui_when_text">The profile is visible with Light Play mode on. Games, audio, charging and cooling take precedence and use their own colors, unless selected here.</string>
     <string name="ui_zone">Zone</string>
     <string name="ui_zone_both">Logo and trail</string>
     <string name="ui_zone_logo">Logo only</string>
