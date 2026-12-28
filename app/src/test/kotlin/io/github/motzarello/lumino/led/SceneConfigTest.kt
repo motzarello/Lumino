@@ -16,11 +16,12 @@ class SceneConfigTest {
     }
 
     @Test
-    fun `multicolor codes work only with steady light`() {
-        assertEquals(LedColor.entries, LedEffect.STEADY.colors)
-        for (effect in LedEffect.entries - LedEffect.STEADY) {
-            assertEquals(LedColor.entries.filterNot { it.isMulti }, effect.colors)
-            assertThrows(IllegalArgumentException::class.java) { LedCode(LedZone.BOTH, effect, LedColor.MULTI_1) }
+    fun `only flow lacks some of the multicolor codes`() {
+        val missing = LedColor.entries.filter { it >= LedColor.MULTI_3 }
+        for (effect in LedEffect.entries - LedEffect.FLOW) assertEquals(LedColor.entries, effect.colors)
+        assertEquals(LedColor.entries - missing.toSet(), LedEffect.FLOW.colors)
+        for (color in missing) {
+            assertThrows(IllegalArgumentException::class.java) { LedCode(LedZone.BOTH, LedEffect.FLOW, color) }
         }
     }
 

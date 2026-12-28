@@ -91,7 +91,7 @@ Status: complete. It covers profiles created by the user, the system scenes they
 | `scenes` | System scenes the profile also covers. `COLOR` is always included |
 
 - Red, Blue and Off become ordinary profiles, created at first launch, that can be edited or deleted.
-- The editor offers every effect with red, pink, orange and the Light Strip colors, and the multicolor codes only with steady light. The list is a table in the code.
+- The editor offers every effect with every color, except flow with the multicolor codes from `103` on: the firmware has no file for the trail. The list is a table in the code.
 - Profiles and the active profile's `id` are saved in one JSON document with its own version number, in DataStore. If the document cannot be read, Lumino reports it and does not replace it.
 - Editing the active profile applies it again, unless its lights were changed outside Lumino. Deleting it restores the original lights first.
 - The lights change before the profile is saved: an edit the tablet refuses is not kept.

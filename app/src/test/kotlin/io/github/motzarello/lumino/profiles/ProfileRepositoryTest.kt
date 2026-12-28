@@ -197,7 +197,7 @@ class ProfileRepositoryTest {
             VERSION_2.replace("\"main\": \"off\"", "\"main\": \"gone\""),
             VERSION_2.replace("\"profile\": \"games\"", "\"profile\": \"gone\""),
             VERSION_1.replace("ORANGE", "GOLD"),
-            VERSION_1.replace("ORANGE", "MULTI_1"),
+            VERSION_1.replace("WAVE", "FLOW").replace("ORANGE", "MULTI_3"),
             VERSION_1.replace("\"SOUND\"", "\"COLOR\""),
             VERSION_1.replace("\"active\": \"games\"", "\"active\": \"gone\""),
             VERSION_1.replace("\"id\": \"off\"", "\"id\": \"games\""),
