@@ -22,8 +22,8 @@ android {
         // Only supported device: REDMAGIC Astra 2, which ships with Android 16.
         minSdk = 36
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 1
+        versionName = "0.1.0"
     }
 
     signingConfigs {

@@ -373,7 +373,7 @@ private fun WideApp(
                     )
                 }
             }
-            Destination.AUTOMATION -> Automations(automation, state, actions, navigation, wide = true, padding)
+            Destination.AUTOMATION -> Automations(automation, state, actions, navigation, create, wide = true, padding)
             Destination.SETTINGS -> SettingsScreen(state, actions, wide = true, padding, extraSettings)
         }
     }
@@ -501,7 +501,7 @@ private fun MainScreen(
                     title = { MainTitle(stringResource(R.string.ui_nav_profiles)) },
                     alone = true,
                 )
-                Destination.AUTOMATION -> Automations(automation, state, actions, navigation, wide = false, padding)
+                Destination.AUTOMATION -> Automations(automation, state, actions, navigation, create, wide = false, padding)
                 Destination.SETTINGS -> SettingsScreen(state, actions, wide = false, padding, extraSettings)
             }
         }
@@ -525,9 +525,22 @@ private fun Automations(
     state: LuminoUiState,
     actions: LuminoActions,
     navigation: Navigation,
+    create: () -> Unit,
     wide: Boolean,
     padding: PaddingValues,
-) = AutomationScreen(automation, state, actions, navigation.linking, { navigation.linking = false }, wide, padding)
+) = AutomationScreen(
+    automation = automation,
+    state = state,
+    actions = actions,
+    adding = navigation.linking,
+    onAdded = { navigation.linking = false },
+    onNewProfile = {
+        navigation.destination = Destination.PROFILES
+        create()
+    },
+    wide = wide,
+    padding = padding,
+)
 
 /** The button next to the bar adds a profile or, in the automation page, gives a profile to an app. */
 private fun hasAction(navigation: Navigation, state: LuminoUiState, automation: Automation) = when (navigation.destination) {

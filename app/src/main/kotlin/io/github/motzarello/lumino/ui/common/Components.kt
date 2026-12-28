@@ -317,6 +317,13 @@ fun RowIcon(icon: ImageVector, active: Boolean = false) {
     ) { Icon(icon, contentDescription = null, tint = content) }
 }
 
+/** Like [RowIcon], for the steps to follow in order. */
+@Composable
+fun RowNumber(number: Int) = Box(
+    modifier = Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+    contentAlignment = Alignment.Center,
+) { Text("$number", color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.titleMedium) }
+
 @Composable
 fun RowTitle(text: String) =
     Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)

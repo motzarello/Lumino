@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -31,23 +30,18 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,6 +64,7 @@ import io.github.motzarello.lumino.led.LedState
 import io.github.motzarello.lumino.profiles.Profile
 import io.github.motzarello.lumino.ui.LuminoActions
 import io.github.motzarello.lumino.ui.LuminoUiState
+import io.github.motzarello.lumino.ui.common.AppSheet
 import io.github.motzarello.lumino.ui.common.CircleButton
 import io.github.motzarello.lumino.ui.common.ContentWindow
 import io.github.motzarello.lumino.ui.common.HeroButton
@@ -88,7 +83,6 @@ import io.github.motzarello.lumino.ui.profiles.summary
 import io.github.motzarello.lumino.ui.profiles.whenSummary
 import io.github.motzarello.lumino.ui.theme.cardColor
 import io.github.motzarello.lumino.ui.theme.slideAndFade
-import kotlinx.coroutines.launch
 
 @Composable
 fun AppIcon(app: AppEntry, size: Dp = 40.dp) {
@@ -216,34 +210,11 @@ private fun GameNotice(profile: Profile, actions: LuminoActions) = NoticeCard(Mo
     }
 }
 
-/** @param content gets what closes the sheet with its movement. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun LinkSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
-    val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-    val scope = rememberCoroutineScope()
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        // Below the status bar, so that the handle never goes under the clock.
-        modifier = Modifier.statusBarsPadding().padding(top = 8.dp),
-        sheetState = sheet,
-        containerColor = MaterialTheme.colorScheme.background,
-        contentColor = MaterialTheme.colorScheme.onBackground,
-    ) {
-        content {
-            scope.launch {
-                sheet.hide()
-                onDismiss()
-            }
-        }
-    }
-}
-
 /** In a narrow window: like [LinkPage], in a sheet. */
 @Composable
 internal fun EditSheet(link: AppLink, automation: Automation, state: LuminoUiState, actions: LuminoActions, onDismiss: () -> Unit) {
     var removed by remember { mutableStateOf(false) }
-    LinkSheet({
+    AppSheet({
         // Once the sheet is out of the way, so that the row can be seen leaving the list.
         if (removed) automation.actions.unlink(link.app.packageName)
         onDismiss()
@@ -275,7 +246,7 @@ internal fun NewLinkSheet(
     // The row appears in the list behind only once the sheet has gone.
     var saved by remember { mutableStateOf(false) }
     val app = automation.state.apps.find { it.packageName == packageName }
-    LinkSheet({
+    AppSheet({
         if (saved && app != null) {
             profileId?.let { automation.actions.link(app, it) }
             onLinked(app.packageName)

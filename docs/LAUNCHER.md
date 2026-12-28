@@ -20,20 +20,38 @@ The system log of 28 December 2026 shows this sequence:
 | 11:03:11-14 | The user selects the REDMAGIC launcher and then Smart Launcher again. The lookup now returns Smart Launcher |
 | 11:03:23 onwards | The Home gesture opens Smart Launcher |
 
-The lookup probably runs too early, before the tablet is unlocked and Smart Launcher is available. This part is an inference; the empty result is in the log.
-
-After the new selection, recent apps also open in a separate screen (`RecentsActivity`) instead of inside the REDMAGIC launcher. This should fix the Back case too, but it has not been tested.
+The lookup runs too early, before the tablet is unlocked and Smart Launcher is available. In two more reboots on 29 December 2026 it came back empty about 7 and 8 seconds before the unlock was complete, and it was not repeated.
 
 ## Workaround
 
 After each reboot, in the default apps settings, select the REDMAGIC launcher as the Home app and then the preferred one again.
 
+## Fix
+
+Once the tablet is unlocked, restart only the REDMAGIC launcher, as the `shell` user:
+
+```
+adb shell am force-stop com.zte.mifavor.launcher
+```
+
+The system starts it again within a second, and this time the lookup finds the default launcher. The default launcher itself does not change. The fix lasts until the next reboot.
+
+Tested on 29 December 2026:
+
+| Test | Result |
+|---|---|
+| Home gesture after a reboot, before the fix | Opens the REDMAGIC launcher, 2 times out of 2 |
+| Set the default launcher again with `cmd role add-role-holder` or `cmd package set-home-activity` | No effect |
+| Home gesture after the fix | Opens Smart Launcher, 2 times out of 2, and 3 out of 3 after another reboot |
+| Back from an app opened after recent apps, with the fix | Goes to recent apps, then to Smart Launcher |
+
+To read the result of the lookup, see `homeIntent` in `adb shell dumpsys activity service com.zte.mifavor.launcher/com.android.quickstep.TouchInteractionService`.
+
 ## Idea for a separate project
 
-Repeat the selection automatically after each reboot, once the tablet is unlocked.
+Run the fix automatically after each reboot.
 
-- A regular app cannot change the default launcher by itself. The `shell` user can, through ADB or Shizuku, with `cmd role`.
-- Shizuku started over ADB must itself be restarted after every reboot, which removes much of the benefit. This is the main problem to solve.
-- To try first: whether restarting only the REDMAGIC launcher after unlocking is enough to repeat the lookup.
-
-None of this has been tested.
+- **What runs the command:** a regular app cannot stop another one. Shizuku can, but it stops at every reboot, and so does wireless debugging, which it needs to start again.
+- **What starts it:** REDMAGIC OS did not deliver the boot message to Shizuku (`autolaunch policy`). The test app of Lumino did not receive it either, even with every setting allowed.
+- **To try first:** a service that the system itself starts after the unlock, such as an accessibility service. The installed version of Shizuku appears to include one for this purpose. Not tested.
+- **Without Shizuku:** a small Home app, available before the unlock, that opens the preferred launcher. The first lookup would find it. Not tested.
