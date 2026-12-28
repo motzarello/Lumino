@@ -371,7 +371,8 @@ private fun WideApp(
             tabs = Destination.entries,
             selected = navigation.destination,
             onSelect = select(navigation),
-            action = navigation.destination == Destination.PROFILES,
+            // Not while a new profile is open: each press would only start another one.
+            action = navigation.destination == Destination.PROFILES && navigation.draft == null,
             actionButton = {
                 ActionButton(Icons.Rounded.Add, stringResource(R.string.ui_new_profile), create, vertical = true)
             },

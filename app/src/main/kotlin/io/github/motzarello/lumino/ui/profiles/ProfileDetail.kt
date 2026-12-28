@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.motzarello.lumino.R
+import io.github.motzarello.lumino.led.LedScene
 import io.github.motzarello.lumino.profiles.Profile
 import io.github.motzarello.lumino.ui.LuminoActions
 import io.github.motzarello.lumino.ui.LuminoUiState
@@ -98,6 +99,7 @@ fun ProfileDetail(
             look = profile.look,
             description = stringResource(R.string.ui_strip_description, profile.look.summary()),
             modifier = Modifier.padding(top = 8.dp, bottom = 16.dp).fillMaxWidth().clip(MaterialTheme.shapes.extraLarge),
+            cooling = LedScene.COOL in profile.scenes,
         )
         AnimatedContent(
             targetState = place,

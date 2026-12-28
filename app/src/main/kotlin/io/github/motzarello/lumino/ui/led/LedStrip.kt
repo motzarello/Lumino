@@ -5,56 +5,66 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.toSize
 import io.github.motzarello.lumino.led.LedColor
 import io.github.motzarello.lumino.led.LedEffect
 import io.github.motzarello.lumino.led.LedState
 import io.github.motzarello.lumino.led.LedZone
 import io.github.motzarello.lumino.ui.theme.Smooth
+import kotlin.math.roundToInt
 
-/** Part of the back of the tablet shown, in the units of the drawing. */
-private const val VIEW_LEFT = 6f
-private const val VIEW_WIDTH = 800f
-private const val VIEW_TOP = 6f
-private const val VIEW_HEIGHT = 170f
+private val unlit = Color(0xFF2A3036)
+private val unlitEdge = Color(0xFF4A535B)
+private val unlitBubble = Color(0xFF6B757D)
 
-private const val LETTERS = "REDMAGIC"
-private val unlit = Color(0xFF34424C)
-private val panelColor = Color(0xFF1B1D20)
+/** Widths of the light around the trail, beyond its own, and around the letters. Each adds to the ones before it. */
+private val trailGlow = listOf(30f to 0.03f, 24f to 0.031f, 18f to 0.053f, 13f to 0.079f, 8f to 0.122f, 4f to 0.194f)
+private val letterGlow = listOf(12f to 0.05f, 8f to 0.074f, 4.5f to 0.114f, 2f to 0.167f)
 
-/** Widths of the light around the trail, from the outside in, and how much of its color each has. */
-private val glow = listOf(34f to 0.06f, 28f to 0.12f, 22f to 0.20f, 16f to 0.32f)
+/** The light of the trail changes only from left to right: it is known at this many points, and blends between them. */
+private const val TRAIL_POINTS = 40
+private const val TRAIL_LEFT = 313f
+private const val TRAIL_RIGHT = 761f
+
+/** Between the light of the letters and that of the trail. */
+private const val LETTERS_END = 291f
 
 private const val RANDOM_CYCLE = 12_000
 
-/** What the LEDs show at one moment: letters first, then the pieces of the trail. */
+/** What the LEDs show at one moment: letters first, then the points of the trail. */
 private class Lights(size: Int) {
     val colors = Array(size) { unlit }
     val brightness = FloatArray(size)
@@ -66,19 +76,27 @@ private class Lights(size: Int) {
 
     /** What an eye sees at [index]: the color of the LED, or the plastic when it is off. */
     fun seen(index: Int) = lerp(unlit, colors[index], brightness[index])
+
+    /** A bubble has no light of its own: it is as bright as the liquid around it. */
+    fun bubble(index: Int) = lerp(unlitBubble, lerp(colors[index], Color.White, 0.8f), brightness[index])
+
+    fun edge(index: Int) = lerp(unlitEdge, lerp(colors[index], Color.White, 0.45f), brightness[index])
+
+    fun glow(index: Int) = colors[index].copy(alpha = brightness[index])
 }
 
 /**
  * The LED strip of the REDMAGIC Astra 2, seen from behind with the tablet in landscape.
  * The lettering is the "logo" zone, the line and its coil are the "trail". A new [look] blends in from whatever the
- * LEDs were showing, also halfway through an effect.
+ * LEDs were showing, also halfway through an effect. The bubbles in the trail move while the tablet is [cooling].
  */
 @Composable
-fun LedStrip(look: LedState, description: String, modifier: Modifier = Modifier) {
+fun LedStrip(look: LedState, description: String, modifier: Modifier = Modifier, cooling: Boolean = false) {
     val code = (look as? LedState.On)?.code
-    val trail = remember { trailPoints() }
-    val pieces = remember { trail.sumOf { it.size - 1 } }
-    val shown = remember { Lights(LETTERS.length + pieces) }
+    val shown = remember { Lights(logoLetters.size + TRAIL_POINTS) }
+    val shapes = remember { Shapes() }
+    val bubbles = remember { BubblePaths() }
+    val flow = rememberFlow(cooling)
     val clock = remember { mutableLongStateOf(0L) }
     // Not in an effect: the first frame of the new look would be drawn before the blend starts.
     val change = remember(code) { shown.copy() to Animatable(if (shown.brightness.all { it == 0f } && code == null) 1f else 0f) }
@@ -93,113 +111,130 @@ fun LedStrip(look: LedState, description: String, modifier: Modifier = Modifier)
             while (true) withInfiniteAnimationFrameMillis { clock.longValue = before + it - start }
         }
     }
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    // The canvas is scaled: undo density and font size settings, so that the drawing stays the same.
-    val letters = remember(density) {
-        val style = TextStyle(
-            fontFamily = FontFamily.SansSerif,
-            fontSize = (33f / density.density / density.fontScale).sp,
-            fontWeight = FontWeight.Medium,
-        )
-        LETTERS.map { measurer.measure(it.toString(), style) }
-    }
-
-    Canvas(
-        modifier
-            .aspectRatio(VIEW_WIDTH / VIEW_HEIGHT)
-            .clipToBounds()
-            .semantics { contentDescription = description },
-    ) {
-        val (from, progress) = change
-        val mix = progress.value
-        val now = clock.longValue
-        val time = code?.effect?.cycleMillis?.let { (now % it) / it.toFloat() } ?: 0f
-        val random = (now % RANDOM_CYCLE) / RANDOM_CYCLE.toFloat()
-        for (index in shown.colors.indices) {
-            val letter = index < LETTERS.length
-            val position = if (letter) index / (LETTERS.length - 1f) else (index - LETTERS.length) / pieces.toFloat()
-            val lit = code != null && (code.zone == LedZone.BOTH || code.zone == if (letter) LedZone.LOGO else LedZone.TRAIL)
-            val target = if (lit) code.effect.brightness(position, time) else 0f
-            val old = from.brightness[index] * (1 - mix)
-            val new = target * mix
-            // Each color counts as much as it shines: one that goes out does not turn gray on the way.
-            if (old + new > 0.001f) {
-                val color = if (lit) code.color.colorAt(position, random) else from.colors[index]
-                shown.colors[index] = if (old == 0f) color else lerp(from.colors[index], color, new / (old + new))
+    Box(modifier.aspectRatio(VIEW_WIDTH / VIEW_HEIGHT).semantics { contentDescription = description }) {
+        TabletBack(Modifier.fillMaxSize())
+        // On layers of their own: when only the bubbles move, the lights are not drawn again.
+        val layer = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        val mask = remember { GlowMask(shapes) }
+        // The first layer also finds out what the LEDs show now, for the ones above it.
+        Canvas(layer) {
+            val (from, progress) = change
+            val mix = progress.value
+            val now = clock.longValue
+            val time = code?.effect?.cycleMillis?.let { (now % it) / it.toFloat() } ?: 0f
+            val random = (now % RANDOM_CYCLE) / RANDOM_CYCLE.toFloat()
+            for (index in shown.colors.indices) {
+                val letter = index < logoLetters.size
+                val position = if (letter) index / (logoLetters.size - 1f) else (index - logoLetters.size) / (TRAIL_POINTS - 1f)
+                val lit = code != null && (code.zone == LedZone.BOTH || code.zone == if (letter) LedZone.LOGO else LedZone.TRAIL)
+                val target = if (lit) code.effect.brightness(position, time) else 0f
+                val old = from.brightness[index] * (1 - mix)
+                val new = target * mix
+                // Each color counts as much as it shines: one that goes out does not turn gray on the way.
+                if (old + new > 0.001f) {
+                    val color = if (lit) code.color.colorAt(position, random) else from.colors[index]
+                    shown.colors[index] = if (old == 0f) color else lerp(from.colors[index], color, new / (old + new))
+                }
+                shown.brightness[index] = old + new
             }
-            shown.brightness[index] = old + new
-        }
 
-        val scale = size.width / VIEW_WIDTH
-        withTransform({
-            scale(scale, scale, Offset.Zero)
-            translate(-VIEW_LEFT, -VIEW_TOP)
-        }) {
-            drawTablet()
-            drawTrail(trail, shown)
-            letters.forEachIndexed { index, letter ->
-                val light = shown.brightness[index]
-                drawText(
-                    letter,
-                    color = shown.seen(index),
-                    topLeft = Offset(74f + index * 28f - letter.size.width / 2f, 64f - letter.size.height / 2f),
-                    shadow = if (light < 0.02f) null else Shadow(shown.colors[index].copy(alpha = 0.7f * light), blurRadius = 14f),
-                )
+            drawGlow(mask, shown)
+        }
+        Canvas(layer) {
+            clock.longValue
+            change.second.value
+            inPhotoUnits { drawLights(shapes, shown) }
+        }
+        Canvas(Modifier.fillMaxSize().graphicsLayer()) {
+            clock.longValue
+            change.second.value
+            inPhotoUnits { drawBubbles(bubbles, flow.floatValue, shown) }
+        }
+    }
+}
+
+/** The parts that shine, ready to be filled: outlines are much lighter to draw than lines with a width. */
+private class Shapes {
+    private val trail = Path().apply { trailLines.forEach(::addPath) }
+    val edge = outline(trail, TRAIL_STROKE)
+    val core = outline(trail, TRAIL_STROKE - 1.7f)
+    val glow = trailGlow.map { (width, alpha) -> outline(trail, TRAIL_STROKE + width) to alpha }
+
+    private val letters = Path().apply { logoLetters.forEach(::addPath) }
+    val letterGlow = io.github.motzarello.lumino.ui.led.letterGlow.map { (width, alpha) -> outline(letters, width) to alpha }
+
+    private fun outline(path: Path, width: Float): Path {
+        val paint = android.graphics.Paint().apply {
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = width * PRECISION
+            strokeCap = android.graphics.Paint.Cap.ROUND
+            strokeJoin = android.graphics.Paint.Join.ROUND
+        }
+        // Android rounds the curves for the size it gets: a large one keeps them smooth.
+        val large = Path().apply {
+            addPath(path)
+            transform(Matrix().apply { scale(PRECISION, PRECISION) })
+        }
+        val filled = Path()
+        paint.getFillPath(large.asAndroidPath(), filled.asAndroidPath())
+        filled.transform(Matrix().apply { scale(1 / PRECISION, 1 / PRECISION) })
+        return if (path === trail && width <= TRAIL_STROKE) Path.combine(PathOperation.Difference, filled, trailCut) else filled
+    }
+
+    private companion object {
+        const val PRECISION = 16f
+    }
+}
+
+/** The light around the LEDs, without its color. Drawn once for each size: at every frame it would be too slow. */
+private class GlowMask(private val shapes: Shapes) {
+    private var size = IntSize.Zero
+    private var image: ImageBitmap? = null
+
+    fun image(scope: DrawScope): ImageBitmap {
+        // Half the size is enough for something so soft.
+        val wanted = IntSize((scope.size.width / 2).toInt().coerceAtLeast(1), (scope.size.height / 2).toInt().coerceAtLeast(1))
+        image?.takeIf { size == wanted }?.let { return it }
+        return ImageBitmap(wanted.width, wanted.height).also {
+            CanvasDrawScope().draw(scope, scope.layoutDirection, Canvas(it), wanted.toSize()) {
+                inPhotoUnits { for ((shape, alpha) in shapes.glow + shapes.letterGlow) drawPath(shape, Color.Black, alpha) }
             }
+            size = wanted
+            image = it
         }
     }
 }
 
-/** Points measured on a photo of the tablet in portrait, turned to landscape. */
-private fun portrait(x: Float, y: Float) = Offset(1000f - y, x)
+private fun trailBrush(color: (Int) -> Color) =
+    Brush.horizontalGradient(List(TRAIL_POINTS) { color(logoLetters.size + it) }, TRAIL_LEFT, TRAIL_RIGHT)
 
-private fun portraitPath(vararg points: Float) = Path().apply {
-    points.toList().chunked(2).forEachIndexed { index, (x, y) ->
-        val point = portrait(x, y)
-        if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
+/** Fills the layer with the colors, and keeps them only where there is light. */
+private fun DrawScope.drawGlow(mask: GlowMask, lights: Lights) {
+    if (lights.brightness.all { it < 0.01f }) return
+    inPhotoUnits {
+        val letters = Brush.horizontalGradient(List(logoLetters.size, lights::glow), 76f, 270f)
+        drawRect(letters, Offset(VIEW_LEFT, VIEW_TOP), Size(LETTERS_END - VIEW_LEFT, VIEW_HEIGHT))
+        drawRect(trailBrush(lights::glow), Offset(LETTERS_END, VIEW_TOP), Size(VIEW_LEFT + VIEW_WIDTH - LETTERS_END, VIEW_HEIGHT))
     }
+    val size = IntSize(size.width.roundToInt(), size.height.roundToInt())
+    drawImage(mask.image(this), dstSize = size, blendMode = BlendMode.DstIn)
 }
 
-/** Short pieces from the lettering to the camera, so that each can have its own brightness. */
-private fun trailPoints(): List<List<Offset>> = listOf(
-    portraitPath(66f, 672f, 66f, 434f, 118f, 382f),
-    portraitPath(
-        118f, 358f, 110f, 346f, 74f, 382f, 66f, 362f, 118f, 312f, 108f, 298f,
-        72f, 334f, 66f, 316f, 118f, 266f, 108f, 252f, 68f, 292f,
-    ),
-    portraitPath(77f, 251f, 66f, 238f),
-).map { path ->
-    val measure = PathMeasure().apply { setPath(path, false) }
-    val steps = (measure.length / 7f).toInt().coerceAtLeast(2)
-    List(steps + 1) { measure.getPosition(measure.length * it / steps) }
+private fun DrawScope.drawLights(shapes: Shapes, lights: Lights) {
+    // Letters are lighter at the top, as in the photo.
+    logoLetters.forEachIndexed { index, letter ->
+        val seen = lights.seen(index)
+        drawPath(letter, Brush.verticalGradient(listOf(lights.edge(index), seen, seen), LETTER_TOP, LETTER_BOTTOM))
+    }
+    // A tube of light: its edge is brighter, above all at the top.
+    drawPath(shapes.edge, trailBrush(lights::edge))
+    translate(-0.1f, 0.3f) { drawPath(shapes.core, trailBrush(lights::seen)) }
 }
 
-private fun DrawScope.drawTrail(lines: List<List<Offset>>, lights: Lights) {
-    // Opaque colors: the pieces overlap, and transparent ones would show every joint.
-    fun draw(width: Float, color: (Int) -> Color?) {
-        var index = LETTERS.length
-        for (line in lines) for (point in 0 until line.size - 1) {
-            color(index++)?.let { drawLine(it, line[point], line[point + 1], width, StrokeCap.Round) }
-        }
-    }
-    for ((width, strength) in glow) {
-        draw(width) { lerp(panelColor, lights.colors[it], strength * lights.brightness[it]).takeIf { _ -> lights.brightness[it] >= 0.02f } }
-    }
-    draw(9f, lights::seen)
-}
-
-private fun DrawScope.drawTablet() {
-    fun box(color: Color, x: Float, y: Float, width: Float, height: Float, radius: Float) =
-        drawRoundRect(color, Offset(x, y), Size(width, height), CornerRadius(radius))
-    // The corners of the tablet are those of the shape the drawing is clipped to.
-    drawRect(Color(0xFF2B2C2E), Offset(6f, 6f), Size(988f, 640f))
-    box(Color(0xFF121315), 30f, 34f, 940f, 114f, 26f)
-    val panel = portraitPath(50f, 206f, 136f, 206f, 136f, 600f, 48f, 696f).apply { close() }
-    drawPath(panel, Color(0xFF1B1D20))
-    drawPath(panel, Color(0xFF3B3E42), style = Stroke(3f))
-    val chip = portraitPath(84f, 446f, 124f, 408f, 124f, 584f, 84f, 628f).apply { close() }
-    drawPath(chip, Color(0xFF26282C))
-    box(Color(0xFF3A3D42), 446f, 92f, 76f, 24f, 4f)
-    box(Color(0xFFD9D4C8), 830f, 73f, 16f, 36f, 8f)
+private fun DrawScope.drawBubbles(bubbles: BubblePaths, flow: Float, lights: Lights) = bubbles.forEach(flow) { path, middle ->
+    val point = ((middle.x - TRAIL_LEFT) / (TRAIL_RIGHT - TRAIL_LEFT) * (TRAIL_POINTS - 1)).roundToInt().coerceIn(0, TRAIL_POINTS - 1)
+    val color = lights.bubble(logoLetters.size + point)
+    val style = Stroke(TRAIL_STROKE, cap = StrokeCap.Round)
+    // Only a bubble that is coming in meets the slanted start of the line.
+    if (middle.x < 345f) clipPath(trailCut, ClipOp.Difference) { drawPath(path, color, style = style) } else drawPath(path, color, style = style)
 }
