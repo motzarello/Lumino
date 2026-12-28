@@ -1,9 +1,15 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+// Outside the repository: scripts/create-signing-key.ps1 creates it.
+val signingFile = File(providers.environmentVariable("LUMINO_SIGNING").getOrElse("${System.getProperty("user.home")}/.lumino/signing.properties"))
+val signingProperties = providers.fileContents(layout.file(provider { signingFile })).asText.orNull
+    ?.let { text -> Properties().apply { load(text.reader()) } }
 
 android {
     namespace = "io.github.motzarello.lumino"
@@ -20,13 +26,27 @@ android {
         versionName = "0.2.0"
     }
 
+    signingConfigs {
+        if (signingProperties != null) {
+            create("release") {
+                storeFile = signingFile.resolveSibling(signingProperties.getProperty("storeFile"))
+                storePassword = signingProperties.getProperty("password")
+                keyAlias = signingProperties.getProperty("keyAlias")
+                keyPassword = storePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Until there is a stable key: enough to try the app at full speed, not to distribute it.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the key of the releases, the one for debugging is enough to try the app at full speed.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            if (signingProperties == null && gradle.startParameter.taskNames.any { it.contains("Release") }) {
+                logger.warn("Signed with the debug key: not to be distributed.")
+            }
         }
         // The screens with made-up data, installed next to the app: "Lumino anteprima".
         create("prototype") {

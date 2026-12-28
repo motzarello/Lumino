@@ -392,7 +392,7 @@ At boot, the message was withheld one millisecond before the first log line abou
 
 ### Phase 4: distribution
 
-- Sign with a stable key, stored in GitHub secrets.
+- Sign with a stable key. The build and the script that creates it are ready. Still to do: create the key, reinstall the app with it, and store it in GitHub secrets.
 - Publish the APK to Releases on every tag, compatible with Obtainium.
 - License, screenshots and release notes.
 
