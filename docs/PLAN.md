@@ -139,7 +139,7 @@ If the backup cannot be saved or read, nothing is written.
 
 **Restore** puts back every scene in the backup, whoever changed it last, and leaves no active profile.
 
-The phase 1 backup is not converted: restore before updating from 0.1.0.
+The phase 1 backup is not converted: restore before updating from the phase 1 version.
 
 #### Overwrites
 
@@ -214,7 +214,7 @@ Run on 28 December 2026 over Wi-Fi ADB, because with the cable connected `CHARGE
 
 #### Phase 2 results
 
-Run on 28 December 2026 with version 0.2.0, reading the settings over ADB after every step and, where noted, watching the LEDs. The original values were put back at the end.
+Run on 28 December 2026 with the phase 2 version, reading the settings over ADB after every step and, where noted, watching the LEDs. The original values were put back at the end.
 
 | # | Result |
 |---|---|
