@@ -26,6 +26,8 @@ import io.github.motzarello.lumino.ui.LuminoActions
 import io.github.motzarello.lumino.ui.LuminoRoot
 import io.github.motzarello.lumino.ui.LuminoUiState
 import io.github.motzarello.lumino.ui.common.Science
+import io.github.motzarello.lumino.ui.led.BackStyle
+import io.github.motzarello.lumino.ui.led.backStyle
 import io.github.motzarello.lumino.ui.settings.SettingsItem
 import io.github.motzarello.lumino.ui.theme.LuminoTheme
 import kotlinx.coroutines.launch
@@ -63,6 +65,17 @@ class PrototypeModel(application: Application) : AndroidViewModel(application), 
 
     /** Read again each time, in the current language. */
     val extraSettings get() = listOf(
+        SettingsItem(
+            Icons.Rounded.Science,
+            text(R.string.proto_drawing),
+            text(
+                when (backStyle) {
+                    BackStyle.DETAILED -> R.string.proto_drawing_detailed
+                    BackStyle.THEME -> R.string.proto_drawing_theme
+                    BackStyle.BLACK -> R.string.proto_drawing_black
+                },
+            ),
+        ) { backStyle = BackStyle.entries[(backStyle.ordinal + 1) % BackStyle.entries.size] },
         SettingsItem(Icons.Rounded.Science, text(R.string.proto_light_strip), text(R.string.proto_light_strip_text)) {
             if (state.activeId == null) message(text(R.string.proto_apply_first)) else state = state.copy(replaced = true)
         },

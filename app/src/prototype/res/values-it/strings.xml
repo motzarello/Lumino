@@ -13,4 +13,8 @@
     <string name="proto_no_permission_text">Mostra le schermate senza permesso</string>
     <string name="proto_restore">Anteprima: verrebbero ripristinate le luci originali</string>
     <string name="proto_test">Anteprima: i LED si accenderebbero per cinque secondi</string>
+    <string name="proto_drawing">Solo anteprima: illustrazione</string>
+    <string name="proto_drawing_detailed">Dettagliata</string>
+    <string name="proto_drawing_theme">Semplificata, nel colore del tema</string>
+    <string name="proto_drawing_black">Semplificata, su nero</string>
 </resources>

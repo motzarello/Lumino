@@ -1,8 +1,12 @@
 package io.github.motzarello.lumino.ui.led
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -19,6 +23,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.PathParser
 import io.github.motzarello.lumino.ui.theme.cardColor
 
@@ -98,11 +104,26 @@ private class Decoration {
     }.filter { (it - Offset(907.8f, 90f)).getDistance() > 33f && it.x < 962f }
 }
 
+/** How the parts that do not shine are drawn. The LEDs are the same in all of them. */
+enum class BackStyle { DETAILED, THEME, BLACK }
+
+/** To compare the styles in the prototype. */
+var backStyle by mutableStateOf(BackStyle.DETAILED)
+
 /** Everything that does not shine. It is drawn once: the LEDs move over it. */
 @Composable
 internal fun TabletBack(modifier: Modifier) {
     val decoration = remember { Decoration() }
     val body = cardColor
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.background.luminance() < 0.5f
+    val style = backStyle
+    if (style != BackStyle.DETAILED) {
+        val base = if (style == BackStyle.BLACK) Color.Black else if (dark) scheme.surfaceContainerLowest else scheme.inverseSurface
+        val tint = if (dark) scheme.primary else scheme.inversePrimary
+        Canvas(modifier) { inPhotoUnits { drawFlat(body, base, tint, decoration) } }
+        return
+    }
     Canvas(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         inPhotoUnits {
             drawBody(body)
@@ -132,6 +153,20 @@ private fun DrawScope.drawBody(color: Color) {
     drawRect(color, Offset(0f, 0f), Size(1000f, 180f))
     val band = Brush.horizontalGradient(listOf(Color(0xFF121213), Color(0xFF101011), Color(0xFF1B1B1C)), 31f, 970f)
     box(band, 31f, 32.5f, 970f, 147.5f, 20f)
+}
+
+/** Only the shapes that make the tablet recognizable, in tones of one color. */
+private fun DrawScope.drawFlat(body: Color, base: Color, tint: Color, decoration: Decoration) {
+    fun tone(amount: Float) = lerp(base, tint, amount)
+    drawRect(body, Offset(0f, 0f), Size(1000f, 180f))
+    box(base, 31f, 32.5f, 970f, 147.5f, 20f)
+    drawPath(panel, tone(0.07f))
+    drawPath(decoration.cooler, tone(0.14f))
+    box(tone(0.5f), 829f, 73f, 845f, 107.5f, 8f)
+    val center = Offset(907.8f, 90f)
+    drawCircle(tone(0.2f), 29.5f, center)
+    drawCircle(tone(0.07f), 21f, center)
+    drawCircle(tone(0.34f), 7f, center)
 }
 
 private fun DrawScope.drawPrints(decoration: Decoration) {
