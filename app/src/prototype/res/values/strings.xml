@@ -16,6 +16,5 @@
     <string name="proto_test">Preview: the LEDs would turn on for five seconds</string>
     <string name="proto_drawing">Preview only: drawing</string>
     <string name="proto_drawing_detailed">Detailed</string>
-    <string name="proto_drawing_theme">Simplified, in the theme color</string>
-    <string name="proto_drawing_black">Simplified, on black</string>
+    <string name="proto_drawing_simple">Simplified</string>
 </resources>

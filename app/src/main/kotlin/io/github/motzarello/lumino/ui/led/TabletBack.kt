@@ -27,16 +27,24 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.PathParser
 import io.github.motzarello.lumino.ui.theme.cardColor
+import kotlin.math.PI
+import kotlin.math.acos
+import kotlin.math.tan
 
 /*
  * The back of the REDMAGIC Astra 2 in landscape. Every point is measured on a photo of the tablet, 1000 units wide.
  */
 
-/** Part of the back that is shown: the whole black band, with the same margin above and below. */
-internal const val VIEW_LEFT = 2f
-internal const val VIEW_TOP = 2f
-internal const val VIEW_WIDTH = 996f
-internal const val VIEW_HEIGHT = 176f
+/** Part of the back that is shown. */
+internal class View(val left: Float, val top: Float, val width: Float, val height: Float)
+
+/** The whole black band, with the same margin above and below. */
+private val detailedView = View(2f, 2f, 996f, 176f)
+
+/** The band is the drawing itself, 40 units larger than what is on it at the logo and all around the camera. */
+private val simpleView = View(24.5f, 20.5f, 957f, 139f)
+
+internal val view get() = if (backStyle == BackStyle.DETAILED) detailedView else simpleView
 
 /** Quieter than on the tablet: here only the LEDs have to stand out. */
 private val orange = Color(0xFF8A6546)
@@ -105,10 +113,10 @@ private class Decoration {
 }
 
 /** How the parts that do not shine are drawn. The LEDs are the same in all of them. */
-enum class BackStyle { DETAILED, THEME, BLACK }
+enum class BackStyle { SIMPLE, DETAILED }
 
-/** To compare the styles in the prototype. */
-var backStyle by mutableStateOf(BackStyle.DETAILED)
+/** Lumino uses the simple one. The detailed drawing is kept, and only the prototype can show it. */
+var backStyle by mutableStateOf(BackStyle.SIMPLE)
 
 /** Everything that does not shine. It is drawn once: the LEDs move over it. */
 @Composable
@@ -117,11 +125,11 @@ internal fun TabletBack(modifier: Modifier) {
     val body = cardColor
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.background.luminance() < 0.5f
-    val style = backStyle
-    if (style != BackStyle.DETAILED) {
-        val base = if (style == BackStyle.BLACK) Color.Black else if (dark) scheme.surfaceContainerLowest else scheme.inverseSurface
+    if (backStyle == BackStyle.SIMPLE) {
+        // Dark in both themes: on a light color the glow looks like a stain.
+        val base = if (dark) scheme.surfaceContainerLowest else scheme.inverseSurface
         val tint = if (dark) scheme.primary else scheme.inversePrimary
-        Canvas(modifier) { inPhotoUnits { drawFlat(body, base, tint, decoration) } }
+        Canvas(modifier) { inPhotoUnits { drawFlat(base, tint) } }
         return
     }
     Canvas(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
@@ -135,10 +143,10 @@ internal fun TabletBack(modifier: Modifier) {
 }
 
 internal fun DrawScope.inPhotoUnits(draw: DrawScope.() -> Unit) {
-    val scale = size.width / VIEW_WIDTH
+    val scale = size.width / view.width
     withTransform({
         scale(scale, scale, Offset.Zero)
-        translate(-VIEW_LEFT, -VIEW_TOP)
+        translate(-view.left, -view.top)
     }, draw)
 }
 
@@ -155,15 +163,72 @@ private fun DrawScope.drawBody(color: Color) {
     box(band, 31f, 32.5f, 970f, 147.5f, 20f)
 }
 
+/** A corner of a shape, rounded by [radius]. */
+private class Corner(val x: Float, val y: Float, val radius: Float)
+
+private fun rounded(vararg corners: Corner) = Path().apply {
+    corners.forEachIndexed { index, corner ->
+        val point = Offset(corner.x, corner.y)
+        val before = corners[(index + corners.size - 1) % corners.size].let { Offset(it.x, it.y) } - point
+        val after = corners[(index + 1) % corners.size].let { Offset(it.x, it.y) } - point
+        val from = before / before.getDistance()
+        val to = after / after.getDistance()
+        // Half of the angle between the two sides tells where an arc of that radius touches them.
+        val half = acos((from.x * to.x + from.y * to.y).coerceIn(-1f, 1f)) / 2
+        val reach = corner.radius / tan(half)
+        val curve = 4f / 3f * tan((PI.toFloat() / 2 - half) / 2) * corner.radius
+        val start = point + from * reach
+        val end = point + to * reach
+        if (index == 0) moveTo(start.x, start.y) else lineTo(start.x, start.y)
+        val first = start - from * curve
+        val second = end - to * curve
+        cubicTo(first.x, first.y, second.x, second.y, end.x, end.y)
+    }
+    close()
+}
+
+/**
+ * The simple shapes. Unlike those of the detailed drawing, they do not come from the photo: every slanted side is at
+ * 45 degrees, like the coil, and the space around the cooler is the same on all sides.
+ */
+private object Flat {
+    private const val TOP = 47.5f
+    private const val BOTTOM = 132.5f
+    private const val LEFT = 301.5f
+    private const val GAP = 13f
+
+    /** Distance between two parallel lines at 45 degrees, measured along a level one. */
+    private const val SLANTED_GAP = GAP * 1.4142f
+
+    private const val COOLER_TOP = 64.2f + TRAIL_STROKE / 2 + GAP
+    private const val COOLER_BOTTOM = BOTTOM - GAP
+
+    /** Where the slanted end of the line would meet the level of the logo, moved by half its width. */
+    private const val LINE_END = 567.4f - TRAIL_STROKE / 2 * 1.4142f
+
+    // The first corner is sharp, and the trail starts just below it: a larger radius would cut into it.
+    val panel = rounded(
+        Corner(LEFT, TOP, 4f),
+        Corner(796f, TOP, 14f),
+        Corner(796f, BOTTOM, 14f),
+        Corner(LEFT + BOTTOM - TOP, BOTTOM, 18f),
+    )
+    val cooler = rounded(
+        Corner(LEFT + COOLER_TOP - TOP + SLANTED_GAP, COOLER_TOP, 6f),
+        Corner(LINE_END + COOLER_TOP - 64.2f - SLANTED_GAP, COOLER_TOP, 14f),
+        Corner(LINE_END + COOLER_BOTTOM - 64.2f - SLANTED_GAP, COOLER_BOTTOM, 6f),
+        Corner(LEFT + COOLER_BOTTOM - TOP + SLANTED_GAP, COOLER_BOTTOM, 14f),
+    )
+}
+
 /** Only the shapes that make the tablet recognizable, in tones of one color. */
-private fun DrawScope.drawFlat(body: Color, base: Color, tint: Color, decoration: Decoration) {
+private fun DrawScope.drawFlat(base: Color, tint: Color) {
     fun tone(amount: Float) = lerp(base, tint, amount)
-    drawRect(body, Offset(0f, 0f), Size(1000f, 180f))
-    box(base, 31f, 32.5f, 970f, 147.5f, 20f)
-    drawPath(panel, tone(0.07f))
-    drawPath(decoration.cooler, tone(0.14f))
-    box(tone(0.5f), 829f, 73f, 845f, 107.5f, 8f)
-    val center = Offset(907.8f, 90f)
+    drawRect(base, Offset(view.left, view.top), Size(view.width, view.height))
+    drawPath(Flat.panel, tone(0.07f))
+    drawPath(Flat.cooler, tone(0.14f))
+    box(tone(0.45f), 832f, 73f, 848f, 107f, 8f)
+    val center = Offset(912f, 90f)
     drawCircle(tone(0.2f), 29.5f, center)
     drawCircle(tone(0.07f), 21f, center)
     drawCircle(tone(0.34f), 7f, center)

@@ -68,13 +68,7 @@ class PrototypeModel(application: Application) : AndroidViewModel(application), 
         SettingsItem(
             Icons.Rounded.Science,
             text(R.string.proto_drawing),
-            text(
-                when (backStyle) {
-                    BackStyle.DETAILED -> R.string.proto_drawing_detailed
-                    BackStyle.THEME -> R.string.proto_drawing_theme
-                    BackStyle.BLACK -> R.string.proto_drawing_black
-                },
-            ),
+            text(if (backStyle == BackStyle.SIMPLE) R.string.proto_drawing_simple else R.string.proto_drawing_detailed),
         ) { backStyle = BackStyle.entries[(backStyle.ordinal + 1) % BackStyle.entries.size] },
         SettingsItem(Icons.Rounded.Science, text(R.string.proto_light_strip), text(R.string.proto_light_strip_text)) {
             if (state.activeId == null) message(text(R.string.proto_apply_first)) else state = state.copy(replaced = true)

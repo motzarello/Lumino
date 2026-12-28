@@ -209,7 +209,7 @@ fun LedStrip(look: LedState, description: String, modifier: Modifier = Modifier,
             while (true) withInfiniteAnimationFrameMillis { clock.longValue = before + it - start }
         }
     }
-    Box(modifier.aspectRatio(VIEW_WIDTH / VIEW_HEIGHT).semantics { contentDescription = description }) {
+    Box(modifier.aspectRatio(view.width / view.height).semantics { contentDescription = description }) {
         TabletBack(Modifier.fillMaxSize())
         // On layers of their own: when only the bubbles move, the lights are not drawn again.
         val layer = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -254,14 +254,15 @@ private class Shapes {
     private val trail = Path().apply { trailLines.forEach(::addPath) }
     val edge = outline(trail, TRAIL_STROKE)
     val core = outline(trail, TRAIL_STROKE - 1.7f)
-    val glow = trailGlow.map { (width, alpha) -> outline(trail, TRAIL_STROKE + width) to alpha }
+    // Around the trail as it is seen, with its slanted start.
+    val glow = trailGlow.map { (width, alpha) -> outline(edge, width, filled = true) to alpha }
 
     private val letters = Path().apply { logoLetters.forEach(::addPath) }
     val letterGlow = io.github.motzarello.lumino.ui.led.letterGlow.map { (width, alpha) -> outline(letters, width) to alpha }
 
-    private fun outline(path: Path, width: Float): Path {
+    private fun outline(path: Path, width: Float, filled: Boolean = false): Path {
         val paint = android.graphics.Paint().apply {
-            style = android.graphics.Paint.Style.STROKE
+            style = if (filled) android.graphics.Paint.Style.FILL_AND_STROKE else android.graphics.Paint.Style.STROKE
             strokeWidth = width * PRECISION
             strokeCap = android.graphics.Paint.Cap.ROUND
             strokeJoin = android.graphics.Paint.Join.ROUND
@@ -271,10 +272,10 @@ private class Shapes {
             addPath(path)
             transform(Matrix().apply { scale(PRECISION, PRECISION) })
         }
-        val filled = Path()
-        paint.getFillPath(large.asAndroidPath(), filled.asAndroidPath())
-        filled.transform(Matrix().apply { scale(1 / PRECISION, 1 / PRECISION) })
-        return if (path === trail && width <= TRAIL_STROKE) Path.combine(PathOperation.Difference, filled, trailCut) else filled
+        val result = Path()
+        paint.getFillPath(large.asAndroidPath(), result.asAndroidPath())
+        result.transform(Matrix().apply { scale(1 / PRECISION, 1 / PRECISION) })
+        return if (path === trail) Path.combine(PathOperation.Difference, result, trailCut) else result
     }
 
     private companion object {
@@ -309,8 +310,8 @@ private fun DrawScope.drawGlow(mask: GlowMask, lights: Lights) {
     if (lights.brightness.all { it < 0.01f }) return
     inPhotoUnits {
         val letters = Brush.horizontalGradient(List(logoLetters.size, lights::glow), 76f, 270f)
-        drawRect(letters, Offset(VIEW_LEFT, VIEW_TOP), Size(LETTERS_END - VIEW_LEFT, VIEW_HEIGHT))
-        drawRect(trailBrush(lights::glow), Offset(LETTERS_END, VIEW_TOP), Size(VIEW_LEFT + VIEW_WIDTH - LETTERS_END, VIEW_HEIGHT))
+        drawRect(letters, Offset(view.left, view.top), Size(LETTERS_END - view.left, view.height))
+        drawRect(trailBrush(lights::glow), Offset(LETTERS_END, view.top), Size(view.left + view.width - LETTERS_END, view.height))
     }
     val size = IntSize(size.width.roundToInt(), size.height.roundToInt())
     drawImage(mask.image(this), dstSize = size, blendMode = BlendMode.DstIn)
