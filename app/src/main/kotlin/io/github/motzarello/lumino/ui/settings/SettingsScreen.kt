@@ -2,20 +2,26 @@ package io.github.motzarello.lumino.ui.settings
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -28,12 +34,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import io.github.motzarello.lumino.R
-import io.github.motzarello.lumino.led.LedState
 import io.github.motzarello.lumino.ui.LuminoActions
 import io.github.motzarello.lumino.ui.LuminoUiState
 import io.github.motzarello.lumino.ui.common.CollapsingTitle
@@ -49,8 +57,6 @@ import io.github.motzarello.lumino.ui.common.ScreenMargin
 import io.github.motzarello.lumino.ui.common.WideTitle
 import io.github.motzarello.lumino.ui.common.rowShapes
 import io.github.motzarello.lumino.ui.common.withTap
-import io.github.motzarello.lumino.ui.led.LedStrip
-import io.github.motzarello.lumino.ui.profiles.summary
 import io.github.motzarello.lumino.ui.theme.HeaderTitleStyle
 import io.github.motzarello.lumino.ui.theme.cardColor
 
@@ -88,7 +94,7 @@ fun SettingsScreen(
                 }
                 AppRows(actions, extra)
             }
-            Identity(state, Modifier.weight(1f).align(Alignment.CenterVertically).padding(bottom = bottom))
+            Identity(state.version, Modifier.weight(1f).align(Alignment.CenterVertically).padding(bottom = bottom))
         }
     } else {
         CollapsingTitle(
@@ -100,7 +106,7 @@ fun SettingsScreen(
             ) {
                 LightsRows(state, actions)
                 AppRows(actions, extra)
-                Identity(state, Modifier.fillMaxWidth())
+                Identity(state.version, Modifier.fillMaxWidth())
             }
         }
     }
@@ -149,25 +155,57 @@ private fun AppRows(actions: LuminoActions, extra: List<SettingsItem>) = RowGrou
     rows.forEachIndexed { index, row -> Item(row, index, rows.size) }
 }
 
-/** The LEDs as they are now, with name and version of the app. */
+/** Icon, version and name of the app. */
 @Composable
-private fun Identity(state: LuminoUiState, modifier: Modifier) {
-    val look = state.profiles.find { it.id == state.activeId && !state.replaced }?.look ?: LedState.Off
+private fun Identity(version: String, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        LedStrip(
-            look,
-            stringResource(R.string.ui_strip_description, look.summary()),
-            Modifier.widthIn(max = 480.dp).fillMaxWidth().clip(MaterialTheme.shapes.extraLarge),
-        )
-        Text("Lumino", Modifier.padding(top = 24.dp, bottom = 8.dp), style = MaterialTheme.typography.headlineMedium)
+        AppIcon(version)
+        Text("Lumino", Modifier.padding(top = 24.dp, bottom = 4.dp), style = MaterialTheme.typography.headlineMedium)
         Text(
-            stringResource(R.string.ui_settings_about_text, state.version),
+            stringResource(R.string.ui_settings_about_text),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
         )
     }
 }
+
+/** The icon of the app in the colors of the theme, like a themed icon in a launcher, with the version on its corner. */
+@Composable
+private fun AppIcon(version: String) {
+    val colors = MaterialTheme.colorScheme
+    val description = stringResource(R.string.ui_settings_version, version)
+    Box {
+        Box(
+            Modifier.size(IconSize).clip(RoundedCornerShape(IconSize * 0.28f)).background(colors.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            // Launchers show the middle 72 of the 108 units of an adaptive icon.
+            Icon(
+                painterResource(R.drawable.ic_launcher_foreground),
+                contentDescription = null,
+                Modifier.requiredSize(IconSize * 1.5f),
+                tint = colors.onPrimaryContainer,
+            )
+        }
+        Text(
+            version,
+            Modifier
+                .align(Alignment.TopEnd)
+                .offset(16.dp, (-8).dp)
+                // A ring in the color of the page keeps it apart from the icon.
+                .background(colors.background, CircleShape)
+                .padding(4.dp)
+                .background(colors.primary, CircleShape)
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .semantics { contentDescription = description },
+            color = colors.onPrimary,
+            style = MaterialTheme.typography.labelLarge,
+        )
+    }
+}
+
+private val IconSize = 128.dp
 
 @Composable
 private fun Item(item: SettingsItem, index: Int, count: Int) {

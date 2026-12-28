@@ -79,7 +79,8 @@
     <string name="ui_settings_language">Language</string>
     <string name="ui_settings_intro">Introduction</string>
     <string name="ui_settings_intro_text">Overview of Lumino in four steps</string>
-    <string name="ui_settings_about_text">Version %1$s\nUnofficial project</string>
+    <string name="ui_settings_about_text">Unofficial project</string>
+    <string name="ui_settings_version">Version %1$s</string>
     <string name="ui_group_lights">Lights</string>
     <string name="ui_group_app">App</string>
     <string name="ui_intro_1_title">A light profile for every situation</string>

@@ -19,6 +19,18 @@ An Android app that changes the LEDs of the REDMAGIC Astra 2 tablet, with profil
 
 It needs neither root nor an unlocked bootloader.
 
+## Limitations
+
+These come from the tablet, and an app cannot change them.
+
+- **Few LEDs:** the logo appears to have five and the trail three. Single letters or segments cannot be controlled: a profile chooses one color and one effect from those in the firmware.
+- **Colors on the trail:** the trail has a light blue base, which is the most likely reason why some colors do not match their name there. Red is dark, orange looks olive, and pink turns to violet. Azure, green, cyan and blue are the most faithful.
+- **Same choice for both zones:** the logo and the trail can be lit separately, but not with two different colors or effects.
+- **Precedence:** the system decides which situation controls the LEDs. Games, audio, charging and cooling override Light Play, unless the profile covers them.
+- **Charging:** the system keeps the color of the profile but chooses the effect.
+
+The preview in the app comes as close as possible to the real lights, but does not reproduce their colors exactly.
+
 ## Requirements
 
 - REDMAGIC Astra 2 (device `PQ85P01`) running Android 16.

@@ -39,12 +39,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
+import io.github.motzarello.lumino.led.LedCode
 import io.github.motzarello.lumino.led.LedColor
 import io.github.motzarello.lumino.led.LedEffect
 import io.github.motzarello.lumino.led.LedState
 import io.github.motzarello.lumino.led.LedZone
 import io.github.motzarello.lumino.ui.theme.Smooth
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 private val unlit = Color(0xFF2A3036)
 private val unlitEdge = Color(0xFF4A535B)
@@ -62,27 +64,122 @@ private const val TRAIL_RIGHT = 761f
 /** Between the light of the letters and that of the trail. */
 private const val LETTERS_END = 291f
 
-private const val RANDOM_CYCLE = 12_000
+private val trailPointLight = trailLight(TRAIL_POINTS)
+
+/** Light covers the gray of the plastic quickly: a weak light is dark, but keeps its color. */
+private fun lit(plastic: Color, light: Color, brightness: Float): Color {
+    val rest = (1 - brightness) * (1 - brightness)
+    return Color(
+        light.red * brightness + plastic.red * rest,
+        light.green * brightness + plastic.green * rest,
+        light.blue * brightness + plastic.blue * rest,
+    )
+}
 
 /** What the LEDs show at one moment: letters first, then the points of the trail. */
 private class Lights(size: Int) {
     val colors = Array(size) { unlit }
+
+    /** The same light seen through a bubble, where there is no liquid to change its color. */
+    val clear = Array(size) { unlit }
     val brightness = FloatArray(size)
 
     fun copy() = Lights(colors.size).also {
         colors.copyInto(it.colors)
+        clear.copyInto(it.clear)
         brightness.copyInto(it.brightness)
     }
 
     /** What an eye sees at [index]: the color of the LED, or the plastic when it is off. */
-    fun seen(index: Int) = lerp(unlit, colors[index], brightness[index])
+    fun seen(index: Int) = lit(unlit, colors[index], brightness[index])
 
     /** A bubble has no light of its own: it is as bright as the liquid around it. */
-    fun bubble(index: Int) = lerp(unlitBubble, lerp(colors[index], Color.White, 0.8f), brightness[index])
+    fun bubble(index: Int) = lit(unlitBubble, clear[index], brightness[index])
 
-    fun edge(index: Int) = lerp(unlitEdge, lerp(colors[index], Color.White, 0.45f), brightness[index])
+    fun edge(index: Int) = lit(unlitEdge, lerp(colors[index], Color.White, 0.12f), brightness[index])
 
     fun glow(index: Int) = colors[index].copy(alpha = brightness[index])
+}
+
+/** Light of some LEDs added up at one place. */
+private class Mix {
+    private var total = 0f
+    private var shares = 0f
+    private var top = 0f
+    private var red = 0f
+    private var green = 0f
+    private var blue = 0f
+
+    val brightness get() = toSeen(total)
+
+    /** As light adds up, not as paint does: two different colors do not turn gray. */
+    val color: Color
+        get() {
+            val strongest = maxOf(red, green, blue)
+            if (strongest <= 0f) return unlit
+            val scale = top / shares
+            return Color(sqrt(red / strongest) * scale, sqrt(green / strongest) * scale, sqrt(blue / strongest) * scale)
+        }
+
+    fun clear() {
+        total = 0f
+        shares = 0f
+        top = 0f
+        red = 0f
+        green = 0f
+        blue = 0f
+    }
+
+    fun add(color: Color, light: Float, share: Float = 1f) {
+        val part = light * share
+        total += light
+        shares += part
+        top += maxOf(color.red, color.green, color.blue) * part
+        red += color.red * color.red * part
+        green += color.green * color.green * part
+        blue += color.blue * color.blue * part
+    }
+}
+
+/** What the LEDs of a look show at one moment. */
+private class Moment {
+    private val levels = FloatArray(LOGO_LEDS + TRAIL_LEDS)
+    private var glows = emptyList<Glow>()
+    private val seen = Mix()
+    private val clear = Mix()
+
+    val brightness get() = seen.brightness
+    val color get() = seen.color
+    val clearColor get() = clear.color
+
+    fun set(code: LedCode, now: Long) {
+        val motion = code.effect.motion
+        glows = code.color.glows(now)
+        // Reduced to one cycle before it becomes a Float, which cannot hold a long time precisely.
+        for (led in levels.indices) {
+            val logo = led < LOGO_LEDS
+            val lit = code.zone == LedZone.BOTH || code.zone == if (logo) LedZone.LOGO else LedZone.TRAIL
+            val cycle = if (logo) motion.logo else motion.trail
+            val time = (now.toDouble() + motion.still).mod(cycle.millis.toDouble()).toFloat()
+            levels[led] = if (lit) toLight(cycle.level(if (logo) led else led - LOGO_LEDS, time)) else 0f
+        }
+    }
+
+    /** Looks at a letter, or at a point of the trail. */
+    fun at(index: Int) {
+        seen.clear()
+        clear.clear()
+        if (index < logoLetters.size) {
+            for (led in 0 until LOGO_LEDS) if (levels[led] > 0f) seen.add(glows[led].logo, levels[led] * logoLight[led][index])
+        } else {
+            for (led in 0 until TRAIL_LEDS) {
+                val light = levels[LOGO_LEDS + led] * trailPointLight[led][index - logoLetters.size]
+                if (light == 0f) continue
+                seen.add(glows[LOGO_LEDS + led].trail, light, glows[LOGO_LEDS + led].share)
+                clear.add(glows[LOGO_LEDS + led].bubble, light)
+            }
+        }
+    }
 }
 
 /**
@@ -98,13 +195,14 @@ fun LedStrip(look: LedState, description: String, modifier: Modifier = Modifier,
     val bubbles = remember { BubblePaths() }
     val flow = rememberFlow(cooling)
     val clock = remember { mutableLongStateOf(0L) }
+    val moment = remember { Moment() }
     // Not in an effect: the first frame of the new look would be drawn before the blend starts.
     val change = remember(code) { shown.copy() to Animatable(if (shown.brightness.all { it == 0f } && code == null) 1f else 0f) }
     LaunchedEffect(change) { change.second.animateTo(1f, tween(450, easing = Smooth)) }
     val moves = code != null && (code.effect != LedEffect.STEADY || code.color == LedColor.RANDOM)
     if (moves) {
         LaunchedEffect(Unit) {
-            // With animations off in the settings of Android, the LEDs stay as they are at the start of the cycle.
+            // With animations off in the settings of Android, the LEDs stay at the brightest part of the cycle.
             if (!ValueAnimator.areAnimatorsEnabled()) return@LaunchedEffect
             val before = clock.longValue
             val start = withInfiniteAnimationFrameMillis { it }
@@ -121,19 +219,17 @@ fun LedStrip(look: LedState, description: String, modifier: Modifier = Modifier,
             val (from, progress) = change
             val mix = progress.value
             val now = clock.longValue
-            val time = code?.effect?.cycleMillis?.let { (now % it) / it.toFloat() } ?: 0f
-            val random = (now % RANDOM_CYCLE) / RANDOM_CYCLE.toFloat()
+            if (code != null) moment.set(code, now)
             for (index in shown.colors.indices) {
-                val letter = index < logoLetters.size
-                val position = if (letter) index / (logoLetters.size - 1f) else (index - logoLetters.size) / (TRAIL_POINTS - 1f)
-                val lit = code != null && (code.zone == LedZone.BOTH || code.zone == if (letter) LedZone.LOGO else LedZone.TRAIL)
-                val target = if (lit) code.effect.brightness(position, time) else 0f
+                if (code != null) moment.at(index)
+                val target = if (code != null) moment.brightness else 0f
                 val old = from.brightness[index] * (1 - mix)
                 val new = target * mix
                 // Each color counts as much as it shines: one that goes out does not turn gray on the way.
                 if (old + new > 0.001f) {
-                    val color = if (lit) code.color.colorAt(position, random) else from.colors[index]
-                    shown.colors[index] = if (old == 0f) color else lerp(from.colors[index], color, new / (old + new))
+                    val part = if (new == 0f) 0f else new / (old + new)
+                    shown.colors[index] = if (part == 1f) moment.color else if (part == 0f) from.colors[index] else lerp(from.colors[index], moment.color, part)
+                    shown.clear[index] = if (part == 1f) moment.clearColor else if (part == 0f) from.clear[index] else lerp(from.clear[index], moment.clearColor, part)
                 }
                 shown.brightness[index] = old + new
             }

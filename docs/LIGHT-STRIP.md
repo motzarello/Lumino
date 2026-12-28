@@ -47,21 +47,40 @@ A configuration applies the same effect and the same color to every zone it list
 | Color | In Light Strip | Result with steady light |
 |---|---|---|
 | `001` red | no | On, the best of the hidden colors |
-| `002` pink | no | On, dim and with halos |
-| `003` orange | no | On, close to salmon |
-| `004` azure | yes | Not tested on its own |
+| `002` pink | no | On, dim and with halos. Violet on the trail |
+| `003` orange | no | On, close to salmon. Olive on the trail |
+| `004` azure | yes | On, close to white on the logo |
 | `005` green | yes | On |
 | `006` cyan | yes | On |
 | `007` blue | yes | On |
 | `008` purple | yes | On |
 | `009`, `00b` | no | Off: the effect file is missing |
 | `101` multicolor | no | On, split into areas |
-| `102`-`108` multicolor | no | The effect files load. Appearance not recorded |
-| `201` random | yes | Cycles through colors `004` to `008` |
+| `102`-`108` multicolor | no | On, a different color for each LED |
+| `201` random | yes | Cycles through colors `004` to `008`. The system sends them one at a time, about ten seconds each |
 
 Red, pink and orange also work with the 8 other effects: the driver loads the effect file for both zones. With color `009`, used as a control, it does not. *Tested* through the driver log. The multicolor codes were tried only with steady light.
 
 The trail has a light blue physical base, visible even when the LEDs are off. This is the most likely reason why red, pink and orange look worse, but it is not confirmed.
+
+The effects were filmed one by one with color `007`, at 30 frames per second, and compared with the driver log:
+
+- The logo behaves as five LEDs in a row, and the trail as three near the start of the line. The liquid carries their light to the coil, which lights up almost evenly.
+- The bubbles in the liquid show the color of the LED. The liquid around them removes most of the red.
+- The two zones repeat on their own, often with different lengths.
+
+| Effect | Logo cycle | Trail cycle | What it does |
+|---|---|---|---|
+| `003` breathe | 3.2 s | 3.2 s | Fades in, stays on, fades out, then about 0.7 s of dark |
+| `004` flash | 1.05 s | 1.05 s | Fades in and out, almost without a pause |
+| `006` flow | 3.0 s | 2.6 s | One LED after the other, to the end and back |
+| `007` wave | 1.6 s | 1.1 s | From the middle outwards, then off at once |
+| `008` echo | 1.8 s | 1.2 s | From the middle outwards, then back |
+| `009` jump | 1.4 s | 0.8 s | One LED at a time, skipping the next: 1, 3, 5, 2, 4 |
+| `00a` strobe | 0.58 s | 0.58 s | Three quick flashes, then a pause |
+| `00c` mecha | 4.7 s | 4.7 s | Flow once, then three groups of strobe |
+
+Times are approximate. The preview in Lumino uses them.
 
 Opening Lighting mode in Light Strip puts back the codes of **every** scene, not only `COLOR`, without touching anything. It also replaced purple, one of its own colors, so Light Strip most likely keeps its own copy of the codes and writes it back. The first Light Strip screen changes nothing. *Tested*
 

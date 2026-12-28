@@ -79,7 +79,8 @@
     <string name="ui_settings_language">Lingua</string>
     <string name="ui_settings_intro">Introduzione</string>
     <string name="ui_settings_intro_text">Panoramica di Lumino in quattro passaggi</string>
-    <string name="ui_settings_about_text">Versione %1$s\nProgetto non ufficiale</string>
+    <string name="ui_settings_about_text">Progetto non ufficiale</string>
+    <string name="ui_settings_version">Versione %1$s</string>
     <string name="ui_group_lights">Luci</string>
     <string name="ui_group_app">App</string>
     <string name="ui_intro_1_title">Un profilo di luci per ogni situazione</string>
