@@ -384,7 +384,7 @@ At boot, the message was withheld one millisecond before the first log line abou
 | 5 | Passed |
 | 6 | Passed with lights already changed in Light Strip: nothing was written until **Reapply** |
 | 7 | Failed at first: a profile that covers Games was refused while a game was open, because the key of the games changes to `17`. Fixed, then passed twice, and leaving the game put every value of the lights back |
-| 9 | Without the settings for background activity, a game started from scratch closed Lumino, which said so and started again when opened. After an update it did not start by itself. Still to check with those settings |
+| 9 | Without the settings for background activity, a game started from scratch closed Lumino, which said so and started again when opened. After an update it did not start by itself. With those settings it stayed alive while the game was opened several times, once from scratch, but that time the system skipped its cleanup because another one had just run. To be repeated |
 | 10 | Passed. **Turn off** in the notification also brings back the main profile |
 | 8, 11, 12 | Still to do |
 
