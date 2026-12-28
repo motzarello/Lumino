@@ -212,15 +212,15 @@ Run on 28 December 2026 over Wi-Fi ADB, because with the cable connected `CHARGE
 
 #### Phase 2 results so far
 
-Run on 28 December 2026 with version 0.2.0, reading the settings over ADB after every step. The original values were put back at the end.
+Run on 28 December 2026 with version 0.2.0, reading the settings over ADB after every step and, where noted, watching the LEDs. The original values were put back at the end.
 
 | # | Result |
 |---|---|
-| 1, 2 | The code is written to audio and cooling. Still to be seen with music, a game, the charger and cooling |
+| 1, 2 | Passed, watching the LEDs with a steady red profile: red with music, in a game, while charging and with cooling. While charging the system makes it pulse |
 | 3 | Passed: the scenes no longer covered get their original code back |
 | 4, 5 | Passed with a color written over ADB while Lumino was open. Still to be tried with Light Strip |
-| 6 | Not run yet |
-| 7 | Passed, also from the tile |
+| 6 | Passed: still red after a reboot, on the home screen and in a game, without opening Lumino |
+| 7 | Passed, also from the tile and after a reboot |
 | 8 | Passed: the values change right away, also with the app killed. The LEDs themselves still have to be watched |
 
 Also passed: editing the active profile, deleting it, trying a look, leaving the app during a trial, and killing it during a trial. The tile follows a change made outside while the quick settings are open, and opens the app without the permission.
