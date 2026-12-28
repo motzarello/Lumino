@@ -1,5 +1,7 @@
 package io.github.motzarello.lumino.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Palette
@@ -14,11 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.activity.compose.BackHandler
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.window.core.layout.WindowSizeClass
 import io.github.motzarello.lumino.R
@@ -38,6 +39,7 @@ private enum class Destination(val label: Int, val icon: ImageVector) {
 fun LuminoApp(state: LuminoUiState, actions: LuminoActions, extraSettings: List<SettingsItem> = emptyList()) {
     var destination by rememberSaveable { mutableStateOf(Destination.PROFILES) }
     val profiles = rememberNavBackStack(ProfileListKey)
+    val screens = rememberSaveableStateHolder()
     val wide = currentWindowAdaptiveInfoV2().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     BackHandler(enabled = destination != Destination.PROFILES) { destination = Destination.PROFILES }
@@ -56,10 +58,13 @@ fun LuminoApp(state: LuminoUiState, actions: LuminoActions, extraSettings: List<
         navigationSuiteType = if (wide) NavigationSuiteType.WideNavigationRailCollapsed else NavigationSuiteType.ShortNavigationBarCompact,
         navigationItemVerticalArrangement = Arrangement.Center,
     ) {
-        when (destination) {
-            Destination.PROFILES -> ProfilesScreen(state, actions, profiles)
-            Destination.AUTOMATION -> AutomationScreen()
-            Destination.SETTINGS -> SettingsScreen(state, actions, extraSettings)
+        // Each screen is found again as it was left.
+        screens.SaveableStateProvider(destination) {
+            when (destination) {
+                Destination.PROFILES -> ProfilesScreen(state, actions, profiles)
+                Destination.AUTOMATION -> AutomationScreen()
+                Destination.SETTINGS -> SettingsScreen(state, actions, extraSettings)
+            }
         }
     }
 }

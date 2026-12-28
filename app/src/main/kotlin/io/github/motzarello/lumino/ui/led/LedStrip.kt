@@ -39,12 +39,17 @@ import io.github.motzarello.lumino.led.LedState
 import io.github.motzarello.lumino.led.LedZone
 
 /** Part of the back of the tablet shown, in the units of the drawing. */
-private const val VIEW_LEFT = 14f
+private const val VIEW_LEFT = 6f
 private const val VIEW_WIDTH = 800f
-private const val VIEW_HEIGHT = 196f
+private const val VIEW_TOP = 6f
+private const val VIEW_HEIGHT = 170f
 
 private const val LETTERS = "REDMAGIC"
 private val unlit = Color(0xFF34424C)
+private val panelColor = Color(0xFF17191C)
+
+/** Widths of the light around the trail, from the outside in, and how much of its color each has. */
+private val glow = listOf(30f to 0.10f, 23f to 0.20f, 16f to 0.34f)
 
 /**
  * The LED strip of the REDMAGIC Astra 2, seen from behind with the tablet in landscape.
@@ -78,18 +83,22 @@ fun LedStrip(look: LedState, description: String, modifier: Modifier = Modifier)
         val scale = size.width / VIEW_WIDTH
         withTransform({
             scale(scale, scale, Offset.Zero)
-            translate(-VIEW_LEFT, 0f)
+            translate(-VIEW_LEFT, -VIEW_TOP)
         }) {
             drawTablet()
-            fun color(position: Float, zone: LedZone): Color {
-                if (code == null || (code.zone != LedZone.BOTH && code.zone != zone)) return unlit
+            fun light(position: Float, zone: LedZone): Light {
+                if (code == null || (code.zone != LedZone.BOTH && code.zone != zone)) return Light(unlit, 0f)
                 val full = if (code.color.palette.size == 1) plain else code.color.colorAt(position, slowTime)
-                return lerp(unlit, full, effect.brightness(position, time))
+                return Light(full, effect.brightness(position, time))
             }
-            drawTrail(trail) { color(it, LedZone.TRAIL) }
-            drawLetters(measurer, scale) { color(it, LedZone.LOGO) }
+            drawTrail(trail) { light(it, LedZone.TRAIL) }
+            drawLetters(measurer, scale) { light(it, LedZone.LOGO).seen }
         }
     }
+}
+
+private class Light(val color: Color, val brightness: Float) {
+    val seen get() = lerp(unlit, color, brightness)
 }
 
 /** Points measured on a photo of the tablet in portrait, turned to landscape. */
@@ -116,22 +125,21 @@ private fun trailPoints(): List<List<Offset>> = listOf(
     List(steps + 1) { measure.getPosition(measure.length * it / steps) }
 }
 
-private fun DrawScope.drawTrail(lines: List<List<Offset>>, colorAt: (Float) -> Color) {
+private fun DrawScope.drawTrail(lines: List<List<Offset>>, lightAt: (Float) -> Light) {
     val total = lines.sumOf { it.size - 1 }
-    for (glow in listOf(true, false)) {
+    val lights = List(total) { lightAt(it / total.toFloat()) }
+    // Opaque colors: the pieces overlap, and transparent ones would show every joint.
+    fun draw(width: Float, color: (Light) -> Color?) {
         var done = 0
         for (line in lines) for (index in 0 until line.size - 1) {
-            val color = colorAt(done++ / total.toFloat())
-            if (glow && color == unlit) continue
-            drawLine(
-                color = if (glow) color.copy(alpha = 0.16f) else color,
-                start = line[index],
-                end = line[index + 1],
-                strokeWidth = if (glow) 22f else 9f,
-                cap = StrokeCap.Round,
-            )
+            val seen = color(lights[done++]) ?: continue
+            drawLine(seen, line[index], line[index + 1], width, StrokeCap.Round)
         }
     }
+    for ((width, strength) in glow) {
+        draw(width) { if (it.brightness < 0.02f) null else lerp(panelColor, it.color, strength * it.brightness) }
+    }
+    draw(9f) { it.seen }
 }
 
 private fun DrawScope.drawLetters(measurer: TextMeasurer, scale: Float, colorAt: (Float) -> Color) {
@@ -151,13 +159,10 @@ private fun DrawScope.drawLetters(measurer: TextMeasurer, scale: Float, colorAt:
 private fun Float.sp() = androidx.compose.ui.unit.TextUnit(this, androidx.compose.ui.unit.TextUnitType.Sp)
 
 private fun DrawScope.drawTablet() {
-    fun box(color: Color, x: Float, y: Float, width: Float, height: Float, radius: Float, line: Float? = null) =
-        drawRoundRect(
-            color, Offset(x, y), Size(width, height), CornerRadius(radius),
-            style = if (line == null) androidx.compose.ui.graphics.drawscope.Fill else Stroke(line),
-        )
-    box(Color(0xFF2B2C2E), 6f, 6f, 988f, 640f, 44f)
-    box(Color(0xFF6A6D71), 6f, 6f, 988f, 640f, 44f, line = 3f)
+    fun box(color: Color, x: Float, y: Float, width: Float, height: Float, radius: Float) =
+        drawRoundRect(color, Offset(x, y), Size(width, height), CornerRadius(radius))
+    // The corners of the tablet are those of the shape the drawing is clipped to.
+    drawRect(Color(0xFF2B2C2E), Offset(6f, 6f), Size(988f, 640f))
     box(Color(0xFF121315), 30f, 34f, 940f, 114f, 26f)
     val panel = portraitPath(50f, 206f, 136f, 206f, 136f, 600f, 48f, 696f).apply { close() }
     drawPath(panel, Color(0xFF1B1D20))

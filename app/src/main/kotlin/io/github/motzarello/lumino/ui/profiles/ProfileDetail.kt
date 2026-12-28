@@ -104,24 +104,26 @@ fun ProfileDetail(
                 },
                 label = "section",
             ) { shown ->
-                Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
+                // The header stays put, so that the way back is always in view.
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     when (shown) {
-                        ProfileSection.OVERVIEW -> Overview(profile, state, actions, onDeleted) { section = it }
-                        ProfileSection.LIGHTS -> {
-                            SectionHeader(R.string.ui_card_lights, { section = ProfileSection.OVERVIEW }) {
-                                TextButton({ actions.tryOnTablet(profile.look) }) {
-                                    Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                                    Text(stringResource(R.string.ui_try_on_tablet), Modifier.padding(start = 8.dp))
-                                }
+                        ProfileSection.OVERVIEW -> Unit
+                        ProfileSection.LIGHTS -> SectionHeader(R.string.ui_card_lights, { section = ProfileSection.OVERVIEW }) {
+                            TextButton({ actions.tryOnTablet(profile.look) }) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                                Text(stringResource(R.string.ui_try_on_tablet), Modifier.padding(start = 8.dp))
                             }
-                            LightsSection(profile.look) { actions.save(profile.copy(look = it)) }
                         }
-                        ProfileSection.WHEN -> {
-                            SectionHeader(R.string.ui_card_when, { section = ProfileSection.OVERVIEW })
-                            WhenSection(profile.scenes) { actions.save(profile.copy(scenes = it)) }
+                        ProfileSection.WHEN -> SectionHeader(R.string.ui_card_when, { section = ProfileSection.OVERVIEW })
+                    }
+                    Column(
+                        Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        when (shown) {
+                            ProfileSection.OVERVIEW -> Overview(profile, state, actions, onDeleted) { section = it }
+                            ProfileSection.LIGHTS -> LightsSection(profile.look) { actions.save(profile.copy(look = it)) }
+                            ProfileSection.WHEN -> WhenSection(profile.scenes) { actions.save(profile.copy(scenes = it)) }
                         }
                     }
                 }

@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -19,9 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.motzarello.lumino.R
@@ -34,15 +35,20 @@ data class SettingsItem(val icon: ImageVector, val title: String, val text: Stri
 /** @param extra rows added by the prototype. */
 @Composable
 fun SettingsScreen(state: LuminoUiState, actions: LuminoActions, extra: List<SettingsItem> = emptyList()) {
-    Scaffold(topBar = { LargeFlexibleTopAppBar(title = { Text(stringResource(R.string.ui_nav_settings)) }) }) { insets ->
+    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    Scaffold(
+        modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+        topBar = {
+            LargeFlexibleTopAppBar(title = { Text(stringResource(R.string.ui_nav_settings)) }, scrollBehavior = scroll)
+        },
+    ) { insets ->
         Column(
             Modifier
                 .padding(insets)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp)
-                .widthIn(max = 720.dp),
+                .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SectionLabel(stringResource(R.string.ui_group_lights), Modifier.padding(start = 16.dp))

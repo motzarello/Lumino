@@ -13,14 +13,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
@@ -32,6 +34,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,20 +61,31 @@ fun ProfileList(
     onOpen: (String) -> Unit,
     onNew: () -> Unit,
 ) {
+    val listState = rememberLazyListState()
+    // A new profile is added at the end: bring it into view.
+    var count by remember { mutableIntStateOf(state.profiles.size) }
+    LaunchedEffect(state.profiles.size) {
+        if (state.profiles.size > count) listState.animateScrollToItem(state.profiles.lastIndex)
+        count = state.profiles.size
+    }
     Scaffold(
-        topBar = { LargeFlexibleTopAppBar(title = { Text(stringResource(R.string.ui_nav_profiles)) }) },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onNew,
-                icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                text = { Text(stringResource(R.string.ui_new_profile)) },
+        topBar = {
+            LargeFlexibleTopAppBar(
+                title = { Text(stringResource(R.string.ui_nav_profiles)) },
+                actions = {
+                    FilledTonalButton(onNew, shapes = ButtonDefaults.shapes(), modifier = Modifier.padding(end = 12.dp)) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
+                        Text(stringResource(R.string.ui_new_profile), Modifier.padding(start = ButtonDefaults.IconSpacing))
+                    }
+                },
             )
         },
     ) { insets ->
         Column(Modifier.padding(insets).fillMaxSize()) {
             AnimatedVisibility(state.replaced) { ReplacedCard(actions) }
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+                state = listState,
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 if (state.profiles.isEmpty()) item { Text(stringResource(R.string.ui_no_profiles), Modifier.padding(16.dp)) }
@@ -77,13 +95,16 @@ fun ProfileList(
                         onClick = { onOpen(profile.id) },
                         shapes = ListItemDefaults.segmentedShapes(index, state.profiles.size),
                         modifier = Modifier.animateItem(),
+                        colors = ListItemDefaults.segmentedColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ),
                         leadingContent = { ProfileBadge(profile) },
-                        trailingContent = if (profile.id == state.activeId) {
+                        trailingContent = if (profile.id == state.activeId && !state.replaced) {
                             { ActiveLabel() }
                         } else {
                             null
                         },
-                        supportingContent = { Text(profile.whenSummary(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = { Text(profile.whenSummary(), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                     ) {
                         Text(
                             profile.name,
@@ -139,8 +160,16 @@ private fun ReplacedCard(actions: LuminoActions) {
             Text(stringResource(R.string.ui_replaced_title), style = MaterialTheme.typography.titleMediumEmphasized)
             Text(stringResource(R.string.ui_replaced_text), style = MaterialTheme.typography.bodyMedium)
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(actions::applyAgain) { Text(stringResource(R.string.ui_apply_again)) }
-                TextButton(actions::keepCurrentLights) { Text(stringResource(R.string.ui_keep_current)) }
+                Button(
+                    actions::applyAgain,
+                    colors = ButtonDefaults.buttonColors(
+                        MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary,
+                    ),
+                ) { Text(stringResource(R.string.ui_apply_again)) }
+                TextButton(
+                    actions::keepCurrentLights,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
+                ) { Text(stringResource(R.string.ui_keep_current)) }
             }
         }
     }
