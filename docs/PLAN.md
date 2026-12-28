@@ -36,8 +36,8 @@ Included in this repository. It checks that writing the setting is enough to cha
 - [x] Configuration changes, backup and restore, with tests
 - [x] Permission grant through Shizuku or ADB
 - [x] Three manual profiles
-- [ ] First successful build
-- [ ] Tests on the tablet
+- [x] First successful build
+- [x] Tests on the tablet
 
 **Move to phase 2 when** all the required tests below pass.
 
@@ -61,6 +61,21 @@ Before starting: cable unplugged, cooling off, no game or audio running, battery
 **If test 1 fails** (the system denies reading): read and write through the Shizuku service. Shizuku would then have to stay running.
 
 **If test 3 fails** (the setting changes but the LEDs do not): send the configuration to the service with `notifySceneConfig` through Shizuku.
+
+#### Phase 1 results
+
+Run on 28 December 2026, firmware `REDMAGICOS11.5.15MR_NP06J_EU`. All required tests passed, so neither fallback above is needed.
+
+| # | Result |
+|---|---|
+| 1-5 | Passed. Permission granted through Shizuku. After the reboot, red came back without starting Shizuku or opening Lumino |
+| 6 | Passed: Light Strip does not crash |
+| 7 | Partial: red stays on the first Light Strip screen, but opening **Lighting mode** replaces it with the Random color |
+| 8 | Passed |
+| 9 | Passed: all five settings read over ADB match the copy taken before installing Lumino |
+| 10 | Passed |
+
+**Still to check:** whether the Lighting mode screen saves Random or only shows it.
 
 ### Phase 2: real profiles
 
@@ -106,8 +121,8 @@ Switching by time, charging or headphones will be considered after phase 4.
 |---|---|
 | Invalid code saved in the settings, crashing at every boot | Codes only from known values, format check before writing, read back afterwards |
 | An update changes the format | Version check: the app does not write and says so |
-| Light Strip overwrites the profile | Test 7. In phase 3 the service can reapply it |
-| Light Strip crashes on a color it does not list | Test 6. Restoring from Lumino puts the original code back |
+| Light Strip overwrites the profile | Confirmed by test 7 when the Lighting mode screen is opened. Apply the profile again; in phase 3 the service can do it |
+| Light Strip crashes on a color it does not list | Did not happen with red (test 6). Restoring from Lumino puts the original code back |
 | REDMAGIC OS kills the background service | Foreground service and battery optimization exemption |
 | The manufacturer blocks `pm grant` for this permission | Test 2, with both Shizuku and ADB |
 | Uninstalling with a profile active | The backup is lost, so restore first. Choosing a color in Light Strip also fixes it |

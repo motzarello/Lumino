@@ -145,6 +145,7 @@ private fun Message.text(): Int = when (this) {
 @StringRes
 private fun ApplyResult.text(@StringRes success: Int): Int = when (this) {
     ApplyResult.Success -> success
+    ApplyResult.DeviceUnsupported -> R.string.device_unsupported
     ApplyResult.PermissionMissing -> R.string.error_permission
     ApplyResult.WriteFailed -> R.string.error_write
     ApplyResult.NothingToRestore -> R.string.error_no_backup

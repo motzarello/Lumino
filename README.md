@@ -2,7 +2,7 @@
 
 An Android app that changes the LEDs of the REDMAGIC Astra 2 tablet, with profiles tied to what you are doing. It also unlocks red, pink and orange: the firmware includes them, but Light Strip in Settings does not offer them.
 
-**Status:** prototype (0.1.0), not yet tested on the tablet.
+**Status:** prototype (0.1.0). All required phase 1 tests passed on the tablet, see the [results](docs/PLAN.md#phase-1-results).
 
 - [Development plan](docs/PLAN.md)
 - [How the tablet's LEDs work](docs/LIGHT-STRIP.md)

@@ -34,16 +34,17 @@ class FakeSettings(
     var writeAllowed = true
     var readAllowed = true
     var rejectedKey: String? = null
+    var deniedKey: String? = null
 
     override fun get(key: String): String? {
         if (!readAllowed) throw SecurityException()
         return values[key]
     }
 
-    override fun put(key: String, value: String): Boolean {
-        if (!writeAllowed) throw SecurityException()
+    override fun put(key: String, value: String?): Boolean {
+        if (!writeAllowed || key == deniedKey) throw SecurityException()
         if (key == rejectedKey) return false
-        values[key] = value
+        if (value == null) values.remove(key) else values[key] = value
         return true
     }
 }

@@ -45,6 +45,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = LedRepository(
         settings = AndroidGlobalSettings(application.contentResolver),
         backups = PreferencesBackupStore(application),
+        deviceSupported = DeviceSupport.isSupported,
     )
     private val granter = PermissionGranter(application)
 

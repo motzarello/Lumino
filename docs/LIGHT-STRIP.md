@@ -13,6 +13,8 @@ Each finding states where it comes from:
 2. The system service `ColorfulLightService` watches those keys and picks the scene to show. *Read*
 3. The `aw22xxx` driver receives a code and loads a ready-made effect file from the firmware, such as `aw_cfg2_1.bin`. *Tested*
 
+Writing the configuration and the `COLOR` switch from an app changes the LEDs right away, and the change survives a reboot. *Tested*
+
 Only a code travels along this path, never an RGB value. If the matching file is missing, the LEDs stay off. *Tested*
 
 ## Custom colors
@@ -59,7 +61,9 @@ A configuration applies the same effect and the same color to every zone it list
 
 The hidden colors have been tested only with the steady effect. For other effects, check that the file exists.
 
-The trail has a blue base even when off. This is the most likely reason why red, pink and orange look worse, but it is not confirmed.
+The trail has a light blue physical base, visible even when the LEDs are off. This is the most likely reason why red, pink and orange look worse, but it is not confirmed.
+
+With red active, opening Lighting mode in Light Strip selects Random and the LEDs leave red. The first Light Strip screen does not change them. *Tested*, but whether Random is also saved is unknown.
 
 **Warning:** the service converts the code to a number without handling errors. A malformed code can crash `system_server` and, if it is saved in the settings, the crash may repeat at every boot. *Read*
 
