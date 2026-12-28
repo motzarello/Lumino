@@ -21,6 +21,15 @@ android {
         versionName = "0.1.0"
     }
 
+    buildTypes {
+        // The screens with made-up data, installed next to the app: "Lumino anteprima".
+        create("prototype") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".prototype"
+            matchingFallbacks += "debug"
+        }
+    }
+
     buildFeatures {
         compose = true
         aidl = true
@@ -36,6 +45,11 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
+        optIn.addAll(
+            "androidx.compose.material3.ExperimentalMaterial3Api",
+            "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
+            "androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi",
+        )
     }
 }
 
