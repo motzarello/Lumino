@@ -79,7 +79,7 @@ Later checks showed that the Lighting mode screen saves its own colors for every
 
 ### Phase 2: real profiles
 
-Status: steps 1 to 5 complete. It covers profiles created by the user, the system scenes they apply to, and a Quick Settings tile. Nothing runs in the background yet.
+Status: complete. It covers profiles created by the user, the system scenes they apply to, and a Quick Settings tile. Nothing runs in the background yet.
 
 #### Profiles
 
@@ -195,7 +195,7 @@ Run on 28 December 2026 over Wi-Fi ADB, because with the cable connected `CHARGE
 3. ~~Profile storage, with tests~~ Done.
 4. ~~Profile list and editor~~ Done, connected to the real lights.
 5. ~~Quick Settings tile~~ Done.
-6. Tests on the tablet.
+6. ~~Tests on the tablet~~ Done.
 
 #### Phase 2 tests
 
@@ -210,7 +210,7 @@ Run on 28 December 2026 over Wi-Fi ADB, because with the cable connected `CHARGE
 | 7 | Restore | Every changed setting matches the copy taken before the test |
 | 8 | Switch profiles from the tile with the app closed | The LEDs change right away |
 
-#### Phase 2 results so far
+#### Phase 2 results
 
 Run on 28 December 2026 with version 0.2.0, reading the settings over ADB after every step and, where noted, watching the LEDs. The original values were put back at the end.
 
@@ -218,12 +218,14 @@ Run on 28 December 2026 with version 0.2.0, reading the settings over ADB after 
 |---|---|
 | 1, 2 | Passed, watching the LEDs with a steady red profile: red with music, in a game, while charging and with cooling. While charging the system makes it pulse |
 | 3 | Passed: the scenes no longer covered get their original code back |
-| 4, 5 | Passed with a color written over ADB while Lumino was open. Still to be tried with Light Strip |
+| 4, 5 | Passed with Light Strip, and with a color written over ADB while Lumino was open |
 | 6 | Passed: still red after a reboot, on the home screen and in a game, without opening Lumino |
 | 7 | Passed, also from the tile and after a reboot |
-| 8 | Passed: the values change right away, also with the app killed. The LEDs themselves still have to be watched |
+| 8 | Passed, watching the LEDs. The values also change with the app killed |
 
 Also passed: editing the active profile, deleting it, trying a look, leaving the app during a trial, and killing it during a trial. The tile follows a change made outside while the quick settings are open, and opens the app without the permission.
+
+Light Strip lights the color shown on its page as a preview, without saving it. If its page is left open while a profile is applied, going back to it lights the old color again, and leaving it brings the profile back. Lumino reports nothing, because nothing was changed. Only a tap on a color saves it.
 
 **Done when** all these tests pass and a profile stays visible during games, audio, charging and cooling, if the user chose so.
 
