@@ -392,9 +392,53 @@ At boot, the message was withheld one millisecond before the first log line abou
 
 ### Phase 4: distribution
 
-- Sign with a stable key. The build and the script that creates it are ready. The key exists and the app on the tablet is signed with it. Still to do: store it in GitHub secrets.
-- Publish the APK to Releases on every tag, compatible with Obtainium.
-- License, screenshots and release notes.
+Anyone with the tablet can download a signed APK from GitHub and receive the next versions through Obtainium.
+
+#### Decisions
+
+| Topic | Proposal | Reason |
+|---|---|---|
+| License | GNU General Public License 3.0 | Same as Tirada. Modified versions that are distributed must stay open |
+| First version | `0.3.0`, `versionCode` 3 | Automatic switching is new since 0.2.0. Version 1.0.0 comes after a period of normal use |
+| Where the APK is signed | On GitHub, when a version tag is pushed | The build can be traced to the public code, and the password does not have to stay on the computer |
+| Who publishes | The workflow prepares a draft release, a person publishes it | Nothing goes out before the APK has been tried on the tablet |
+| History | Rewrite it before the repository goes public | The first commits contain a personal name in the old package name |
+
+#### Order of work
+
+1. **History.** Replace the old package name in every commit, on a copy, and compare the final files with the current ones: they must be identical. Commit hashes change. Rewriting is not enough on GitHub, because old commits stay reachable by hash. As the repository is private and has no users, delete it and create it again from the clean copy, after making a full backup.
+2. **License.** Add `LICENSE`, and a page in Settings with the licenses of the font, the icons and the libraries, as those licenses require.
+3. **Signing on GitHub.** Three secrets in an environment named `release`, available only to version tags: the key file, encoded as text, its password and its alias. The owner enters them. No other workflow can read them.
+4. **Release workflow.** It starts when a tag such as `v0.3.0` is pushed, and it:
+   - runs the tests;
+   - stops if the tag differs from `versionName`;
+   - builds the optimized APK and stops unless it is signed with the expected certificate, whose fingerprint is written in the workflow;
+   - creates a draft release with `lumino-0.3.0.apk` and its SHA-256 checksum.
+
+   Third-party actions are fixed to a commit, because this workflow can read the key.
+5. **Presentation.** Four screenshots with sample profiles: a profile, the automation page, the settings and the quick settings list. The README opens with what the app does and how to install it. Building and signing move to `docs/BUILD.md`.
+6. **Release notes.** What the app does, the supported tablet, the limitations, how to restore the lights before uninstalling, and the fingerprint of the certificate.
+7. **Going public.** Search the whole history again for names, addresses, serial numbers and keys, then make the repository public and publish the release.
+
+#### Tests
+
+| # | Test | Expected result |
+|---|---|---|
+| 1 | Install the APK of the draft on a tablet without Lumino | The introduction starts and there are no profiles |
+| 2 | Compare the certificate with the one of the local builds | Same fingerprint |
+| 3 | Push a tag that differs from `versionName` | The workflow stops and creates nothing |
+| 4 | Run the workflow without the secrets | It stops: it never publishes an APK signed with the debug key |
+| 5 | Add the repository to Obtainium and install | It finds the APK by itself |
+| 6 | Publish a second version and update from Obtainium | Profiles, links, permission and saved lights are kept |
+| 7 | Reboot, screen off, a game started from scratch, one day of use | Automatic switching resumes as documented |
+
+Test 7 completes the [tests of phase 3](#phase-3-tests). It does not block the release, but anything that does not work goes in the notes.
+
+#### Developer verification
+
+From 2027 Google plans to extend developer verification to every country. On certified tablets, apps from developers who are not registered will need ADB or a longer procedure to be installed. This also applies to APKs from GitHub.
+
+There is a free account for hobbyists, limited to a small number of devices, and a full one that requires an identity check. The choice belongs to the owner and does not block the first release, but the README has to explain the procedure once it applies.
 
 **Done when** Obtainium installs an update over the previous version and keeps the permission and profiles.
 
@@ -416,8 +460,7 @@ Switching by time, charging or headphones will be considered after phase 4.
 
 1. **Activities and colors:** which ones to tell apart. It decides which checks come first; the design does not depend on it.
 2. **Alerts:** whether profiles may also cover notifications, alarms and internet calls. Proposed: no.
-3. **Signing key:** whether to bring the stable key forward from phase 4 to the start of phase 2. Proposed: yes, because changing key later means uninstalling, which loses the permission, the profiles and the backup.
-4. **License:** to be chosen before the repository goes public.
-5. **Choice by hand in a linked app:** proposed: it lasts until the app is left. The first idea was to pause automation until the user turns it back on, which is easy to forget.
-6. **Apps without a link:** proposed: they show the main profile, the last one chosen by hand.
-7. **Delay:** proposed: 2 seconds between checks. One second is quicker but doubles the work.
+3. **Release:** the license, the history and the developer account, in [phase 4](#phase-4-distribution).
+4. **Choice by hand in a linked app:** proposed: it lasts until the app is left. The first idea was to pause automation until the user turns it back on, which is easy to forget.
+5. **Apps without a link:** proposed: they show the main profile, the last one chosen by hand.
+6. **Delay:** proposed: 2 seconds between checks. One second is quicker but doubles the work.
